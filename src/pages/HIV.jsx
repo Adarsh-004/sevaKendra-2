@@ -239,7 +239,7 @@ const HIV = () => {
       <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
 
       <div className="flex-1 flex flex-col overflow-hidden">
-        <header className="bg-white shadow-sm border-b border-gray-200">
+        <header className="bg-white shadow-md border-b border-slate-200">
           <div className="flex items-center justify-between px-6 py-4">
             <div className="flex items-center space-x-4">
               <Button
@@ -251,11 +251,14 @@ const HIV = () => {
                 <Menu className="h-6 w-6" />
               </Button>
               <div className="flex items-center space-x-2">
-                <Activity className="h-6 w-6 text-purple-600" />
-                <h1 className="text-2xl font-bold text-gray-900">HIV/AIDS</h1>
+                <Activity className="h-6 w-6 text-red-600" />
+                <h1 className="text-2xl font-bold text-slate-900">HIV/AIDS</h1>
               </div>
             </div>
-            <Button onClick={() => setIsCreateModalOpen(true)}>
+            <Button
+              onClick={() => setIsCreateModalOpen(true)}
+              className="shadow-md hover:shadow-lg transition-all duration-200"
+            >
               <Plus className="h-4 w-4 mr-2" />
               Add HIV Record
             </Button>
@@ -263,10 +266,10 @@ const HIV = () => {
         </header>
 
         <main className="flex-1 overflow-auto p-6">
-          <Card className="mb-6">
-            <CardHeader>
+          <Card className="mb-6 shadow-md hover:shadow-lg transition-shadow duration-300">
+            <CardHeader className="bg-gradient-to-r from-slate-50 to-white">
               <CardTitle className="flex items-center space-x-2">
-                <Filter className="h-5 w-5" />
+                <Filter className="h-5 w-5 text-red-600" />
                 <span>Filters</span>
               </CardTitle>
             </CardHeader>

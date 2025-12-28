@@ -47,6 +47,12 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+} from "@/components/ui/tooltip";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Building2,
@@ -60,7 +66,7 @@ import {
   RefreshCw,
   Menu,
 } from "lucide-react";
-import { studyCenterAPI } from "../services/api";
+import { studyCenterAPI, teacherAPI, groupLeaderAPI } from "../services/api";
 import Sidebar from "../components/Sidebar";
 
 const StudyCenters = () => {
@@ -83,6 +89,8 @@ const StudyCenters = () => {
     projectResponsibles: [],
     fundingSources: [],
   });
+  const [teachers, setTeachers] = useState([]);
+  const [groupLeaders, setGroupLeaders] = useState([]);
   const [selectedCenter, setSelectedCenter] = useState(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -100,9 +108,7 @@ const StudyCenters = () => {
     dateOfEstablishment: "",
     totalStudents: "",
     groupLeader: "",
-    groupLeaderContact: "",
-    teacherNames: [""],
-    teacherContacts: [""],
+    teachers: [],
     functionalAspects: {
       infrastructureQuality: "",
       teacherAttendance: "",
@@ -145,12 +151,36 @@ const StudyCenters = () => {
     }
   };
 
+  // Fetch teachers dropdown
+  const fetchTeachers = async () => {
+    try {
+      const response = await teacherAPI.getDropdown();
+      setTeachers(response.data);
+    } catch (error) {
+      console.error("Error fetching teachers:", error);
+      toast.error("Failed to fetch teachers");
+    }
+  };
+
+  // Fetch group leaders dropdown
+  const fetchGroupLeaders = async () => {
+    try {
+      const response = await groupLeaderAPI.getDropdown();
+      setGroupLeaders(response.data);
+    } catch (error) {
+      console.error("Error fetching group leaders:", error);
+      toast.error("Failed to fetch group leaders");
+    }
+  };
+
   useEffect(() => {
     fetchStudyCenters();
   }, [pagination.page, pagination.limit, searchTerm, filters]);
 
   useEffect(() => {
     fetchFilterOptions();
+    fetchTeachers();
+    fetchGroupLeaders();
   }, []);
 
   // Handle form submission
@@ -200,9 +230,7 @@ const StudyCenters = () => {
       dateOfEstablishment: "",
       totalStudents: "",
       groupLeader: "",
-      groupLeaderContact: "",
-      teacherNames: [""],
-      teacherContacts: [""],
+      teachers: [],
       functionalAspects: {
         infrastructureQuality: "",
         teacherAttendance: "",
@@ -232,8 +260,7 @@ const StudyCenters = () => {
         learningOutcome: "",
         communityParticipation: "",
       },
-      teacherNames: center.teacherNames || [""],
-      teacherContacts: center.teacherContacts || [""],
+      teachers: center.teachers || [],
     });
     setIsEditModalOpen(true);
   };
@@ -248,24 +275,17 @@ const StudyCenters = () => {
   const addTeacherField = () => {
     setFormData({
       ...formData,
-      teacherNames: [...formData.teacherNames, ""],
-      teacherContacts: [...formData.teacherContacts, ""],
+      teachers: [...formData.teachers, ""],
     });
   };
 
   // Remove teacher field
   const removeTeacherField = (index) => {
-    if (formData.teacherNames.length > 1) {
-      const newTeacherNames = formData.teacherNames.filter(
-        (_, i) => i !== index
-      );
-      const newTeacherContacts = formData.teacherContacts.filter(
-        (_, i) => i !== index
-      );
+    if (formData.teachers.length > 0) {
+      const newTeachers = formData.teachers.filter((_, i) => i !== index);
       setFormData({
         ...formData,
-        teacherNames: newTeacherNames,
-        teacherContacts: newTeacherContacts,
+        teachers: newTeachers,
       });
     }
   };
@@ -282,7 +302,7 @@ const StudyCenters = () => {
       {/* Main Content */}
       <div className="flex-1 flex flex-col overflow-hidden lg:ml-0">
         {/* Mobile Header */}
-        <div className="lg:hidden bg-white shadow-sm p-4 flex items-center">
+        <div className="lg:hidden bg-white shadow-md p-4 flex items-center border-b border-slate-200">
           <Button
             variant="ghost"
             size="sm"
@@ -296,89 +316,130 @@ const StudyCenters = () => {
 
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto">
-          <div className="container mx-auto p-6 space-y-6">
+          <div className="container mx-auto p-6 space-y-5">
             {/* Header */}
-            <div className="flex justify-between items-center">
+            <div className="flex flex-wrap gap-3 justify-between items-center">
               <div>
-                <h1 className="text-3xl font-bold text-gray-900">
+                <h1 className="text-2xl md:text-3xl font-extrabold text-gray-900 tracking-tight">
                   Study Centers
+                  <span className="ml-2 text-base md:text-lg font-semibold text-muted-foreground align-middle">
+                    ({pagination.total})
+                  </span>
                 </h1>
-                <p className="text-gray-600">Manage education study centers</p>
+                <p className="text-sm md:text-base text-gray-600 mt-0.5">
+                  Manage education study centers
+                </p>
               </div>
-              <Button onClick={() => setIsCreateModalOpen(true)}>
-                <Plus className="h-4 w-4 mr-2" />
+              <Button
+                onClick={() => setIsCreateModalOpen(true)}
+                className="gap-2 shadow-sm focus-visible:ring-2 focus-visible:ring-ring"
+                aria-label="Add Study Center"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
                 Add Study Center
               </Button>
             </div>
 
             {/* Search and Filters */}
             <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Filter className="h-5 w-5" />
+              <CardHeader className="py-3">
+                <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                  <Filter className="h-4 w-4" aria-hidden="true" />
                   Search & Filters
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <CardContent className="pt-2 pb-3">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                   <div className="relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <Search
+                      className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground"
+                      aria-hidden="true"
+                    />
                     <Input
-                      placeholder="Search study centers..."
+                      placeholder="Search by center name, ward, or group leader"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-10"
+                      className="pl-10 pr-10"
+                      aria-label="Search study centers"
                     />
+                    {searchTerm && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchTerm("")}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full h-6 w-6 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        aria-label="Clear search"
+                      >
+                        <span aria-hidden="true">✕</span>
+                      </button>
+                    )}
                   </div>
-                  {/* <Select
-              value={filters.wardNo || "all"}
-              onValueChange={(value) =>
-                setFilters({ ...filters, wardNo: value === "all" ? "" : value })
-              }
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select Ward" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Wards</SelectItem>
-                {filterOptions.wardNumbers.map((ward) => (
-                  <SelectItem key={ward} value={ward}>
-                    Ward {ward}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select> */}
-                  {/* <Select
-              value={filters.projectResponsible || "all"}
-              onValueChange={(value) =>
-                setFilters({
-                  ...filters,
-                  projectResponsible: value === "all" ? "" : value,
-                })
-              }
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Project Responsible" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All</SelectItem>
-                {filterOptions.projectResponsibles.map((person) => (
-                  <SelectItem key={person} value={person}>
-                    {person}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select> */}
-                  {/* <Button
-              variant="outline"
-              onClick={() => {
-                setSearchTerm("");
-                setFilters({ wardNo: "", projectResponsible: "" });
-              }}
-            >
-              <RefreshCw className="h-4 w-4 mr-2" />
-              Reset
-            </Button> */}
+                  <Select
+                    value={filters.wardNo || "all"}
+                    onValueChange={(value) =>
+                      setFilters({
+                        ...filters,
+                        wardNo: value === "all" ? "" : value,
+                      })
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select Ward" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Wards</SelectItem>
+                      {filterOptions.wardNumbers.map((ward) => (
+                        <SelectItem key={ward} value={ward}>
+                          Ward {ward}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select
+                    value={filters.projectResponsible || "all"}
+                    onValueChange={(value) =>
+                      setFilters({
+                        ...filters,
+                        projectResponsible: value === "all" ? "" : value,
+                      })
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Project Responsible" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All</SelectItem>
+                      {filterOptions.projectResponsibles.map((person) => (
+                        <SelectItem key={person} value={person}>
+                          {person}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setSearchTerm("");
+                      setFilters({ wardNo: "", projectResponsible: "" });
+                    }}
+                  >
+                    <RefreshCw className="h-4 w-4 mr-2" />
+                    Reset
+                  </Button>
+                </div>
+                {/* Filter chips (UI only) */}
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Badge
+                    variant="outline"
+                    className="rounded-full px-3 py-1 text-xs cursor-default"
+                  >
+                    Ward filter (coming soon)
+                  </Badge>
+                  <Badge
+                    variant="outline"
+                    className="rounded-full px-3 py-1 text-xs cursor-default"
+                  >
+                    Leader filter (coming soon)
+                  </Badge>
                 </div>
               </CardContent>
             </Card>
@@ -386,68 +447,243 @@ const StudyCenters = () => {
             {/* Study Centers Table */}
             <Card>
               <CardHeader>
-                <CardTitle>Study Centers ({pagination.total})</CardTitle>
+                <CardTitle className="text-lg font-semibold">
+                  Study Centers ({pagination.total})
+                </CardTitle>
                 <CardDescription>
                   Manage and track all study center information
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 {loading ? (
-                  <div className="flex justify-center items-center h-64">
-                    <RefreshCw className="h-8 w-8 animate-spin" />
+                  <div>
+                    <div className="mb-2 h-6 w-40">
+                      <Skeleton className="h-6 w-32" />
+                    </div>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">
+                            Center Name
+                          </TableHead>
+                          <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">
+                            Ward No
+                          </TableHead>
+                          <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">
+                            Habitation
+                          </TableHead>
+                          <TableHead className="text-xs uppercase tracking-wide text-muted-foreground text-right">
+                            Total Students
+                          </TableHead>
+                          <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">
+                            Group Leader
+                          </TableHead>
+                          <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">
+                            Project Responsible
+                          </TableHead>
+                          <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">
+                            Actions
+                          </TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {[...Array(6)].map((_, i) => (
+                          <TableRow key={i} className="even:bg-muted/30">
+                            {[...Array(7)].map((__, j) => (
+                              <TableCell key={j} className="py-3">
+                                <Skeleton className="h-4 w-[70%]" />
+                              </TableCell>
+                            ))}
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                ) : studyCenters.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center py-16 text-center">
+                    <Building2
+                      className="h-12 w-12 text-muted-foreground mb-3"
+                      aria-hidden="true"
+                    />
+                    <h3 className="text-lg font-semibold">
+                      No study centers yet
+                    </h3>
+                    <p className="text-sm text-muted-foreground mt-1 mb-4">
+                      Get started by adding your first center.
+                    </p>
+                    <Button
+                      onClick={() => setIsCreateModalOpen(true)}
+                      className="gap-2"
+                    >
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                      Add Study Center
+                    </Button>
                   </div>
                 ) : (
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Center Name</TableHead>
-                        <TableHead>Ward No</TableHead>
-                        <TableHead>Habitation</TableHead>
-                        <TableHead>Total Students</TableHead>
-                        <TableHead>Group Leader</TableHead>
-                        <TableHead>Project Responsible</TableHead>
-                        <TableHead>Actions</TableHead>
+                        <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">
+                          Center Name
+                        </TableHead>
+                        <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">
+                          Ward No
+                        </TableHead>
+                        <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">
+                          Habitation
+                        </TableHead>
+                        <TableHead className="text-xs uppercase tracking-wide text-muted-foreground text-right">
+                          Total Students
+                        </TableHead>
+                        <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">
+                          Group Leader
+                        </TableHead>
+                        <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">
+                          Project Responsible
+                        </TableHead>
+                        <TableHead className="text-xs uppercase tracking-wide text-muted-foreground">
+                          Actions
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {studyCenters.map((center) => (
-                        <TableRow key={center._id}>
-                          <TableCell className="font-medium">
-                            {center.centreName}
+                        <TableRow key={center._id} className="even:bg-muted/30">
+                          <TableCell className="py-3 font-medium max-w-[220px]">
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span
+                                  className="block truncate"
+                                  title={center.centreName}
+                                >
+                                  {center.centreName}
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                {center.centreName}
+                              </TooltipContent>
+                            </Tooltip>
                           </TableCell>
-                          <TableCell>
-                            <Badge variant="secondary">{center.wardNo}</Badge>
+                          <TableCell className="py-3">
+                            <Badge
+                              variant="secondary"
+                              className="rounded-full px-2.5 py-0.5"
+                            >
+                              {center.wardNo}
+                            </Badge>
                           </TableCell>
-                          <TableCell>{center.habitation}</TableCell>
-                          <TableCell>{center.totalStudents}</TableCell>
-                          <TableCell>{center.groupLeader}</TableCell>
-                          <TableCell>{center.projectResponsible}</TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => openViewModal(center)}
-                              >
-                                <Eye className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => openEditModal(center)}
-                              >
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                              <AlertDialog>
-                                <AlertDialogTrigger asChild>
-                                  <Button variant="ghost" size="sm">
-                                    <Trash2 className="h-4 w-4" />
+                          <TableCell className="py-3 max-w-[220px]">
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span
+                                  className="block truncate"
+                                  title={center.habitation}
+                                >
+                                  {center.habitation}
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                {center.habitation}
+                              </TooltipContent>
+                            </Tooltip>
+                          </TableCell>
+                          <TableCell className="py-3 text-right">
+                            <Badge
+                              variant="outline"
+                              className="rounded-full px-2.5 py-0.5 font-semibold"
+                            >
+                              {center.totalStudents}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="py-3 max-w-[200px]">
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span
+                                  className="block truncate"
+                                  title={center.groupLeader}
+                                >
+                                  {center.groupLeader}
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                {center.groupLeader}
+                              </TooltipContent>
+                            </Tooltip>
+                          </TableCell>
+                          <TableCell className="py-3 max-w-[220px]">
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span
+                                  className="block truncate"
+                                  title={center.projectResponsible}
+                                >
+                                  {center.projectResponsible}
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                {center.projectResponsible}
+                              </TooltipContent>
+                            </Tooltip>
+                          </TableCell>
+                          <TableCell className="py-3">
+                            <div className="flex items-center gap-1.5">
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => openViewModal(center)}
+                                    aria-label="View Center"
+                                    className="text-foreground/80 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                                  >
+                                    <Eye
+                                      className="h-4 w-4"
+                                      aria-hidden="true"
+                                    />
                                   </Button>
-                                </AlertDialogTrigger>
+                                </TooltipTrigger>
+                                <TooltipContent>View Center</TooltipContent>
+                              </Tooltip>
+                              <Tooltip>
+                                <TooltipTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => openEditModal(center)}
+                                    aria-label="Edit Center"
+                                    className="text-primary hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+                                  >
+                                    <Edit
+                                      className="h-4 w-4"
+                                      aria-hidden="true"
+                                    />
+                                  </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>Edit Center</TooltipContent>
+                              </Tooltip>
+                              <AlertDialog>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <AlertDialogTrigger asChild>
+                                      <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        aria-label="Delete Center"
+                                        className="text-destructive hover:text-destructive focus-visible:ring-2 focus-visible:ring-destructive/30"
+                                      >
+                                        <Trash2
+                                          className="h-4 w-4"
+                                          aria-hidden="true"
+                                        />
+                                      </Button>
+                                    </AlertDialogTrigger>
+                                  </TooltipTrigger>
+                                  <TooltipContent>Delete Center</TooltipContent>
+                                </Tooltip>
                                 <AlertDialogContent>
                                   <AlertDialogHeader>
                                     <AlertDialogTitle>
-                                      Are you absolutely sure?
+                                      Delete Center
                                     </AlertDialogTitle>
                                     <AlertDialogDescription>
                                       This action cannot be undone. This will
@@ -476,47 +712,49 @@ const StudyCenters = () => {
                 )}
 
                 {/* Pagination */}
-                <div className="flex items-center justify-between space-x-2 py-4">
-                  <div className="text-sm text-gray-700">
-                    Showing {(pagination.page - 1) * pagination.limit + 1} to{" "}
-                    {Math.min(
-                      pagination.page * pagination.limit,
-                      pagination.total
-                    )}{" "}
-                    of {pagination.total} entries
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        setPagination({
-                          ...pagination,
-                          page: pagination.page - 1,
-                        })
-                      }
-                      disabled={pagination.page <= 1}
-                    >
-                      Previous
-                    </Button>
-                    <div className="text-sm">
-                      Page {pagination.page} of {pagination.pages}
+                {pagination.pages > 1 && (
+                  <div className="flex items-center justify-between space-x-2 py-4">
+                    <div className="text-sm text-gray-700">
+                      Showing {(pagination.page - 1) * pagination.limit + 1} to{" "}
+                      {Math.min(
+                        pagination.page * pagination.limit,
+                        pagination.total
+                      )}{" "}
+                      of {pagination.total} entries
                     </div>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        setPagination({
-                          ...pagination,
-                          page: pagination.page + 1,
-                        })
-                      }
-                      disabled={pagination.page >= pagination.pages}
-                    >
-                      Next
-                    </Button>
+                    <div className="flex items-center space-x-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          setPagination({
+                            ...pagination,
+                            page: pagination.page - 1,
+                          })
+                        }
+                        disabled={pagination.page <= 1}
+                      >
+                        Previous
+                      </Button>
+                      <div className="text-sm">
+                        Page {pagination.page} of {pagination.pages}
+                      </div>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          setPagination({
+                            ...pagination,
+                            page: pagination.page + 1,
+                          })
+                        }
+                        disabled={pagination.page >= pagination.pages}
+                      >
+                        Next
+                      </Button>
+                    </div>
                   </div>
-                </div>
+                )}
               </CardContent>
             </Card>
 
@@ -764,95 +1002,80 @@ const StudyCenters = () => {
                     </div>
                     <div>
                       <Label htmlFor="groupLeader">Group Leader *</Label>
-                      <Input
-                        id="groupLeader"
+                      <Select
                         value={formData.groupLeader}
-                        onChange={(e) =>
+                        onValueChange={(value) =>
                           setFormData({
                             ...formData,
-                            groupLeader: e.target.value,
+                            groupLeader: value,
                           })
                         }
-                        required
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="groupLeaderContact">
-                        Group Leader Contact *
-                      </Label>
-                      <Input
-                        id="groupLeaderContact"
-                        value={formData.groupLeaderContact}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            groupLeaderContact: e.target.value,
-                          })
-                        }
-                        required
-                      />
+                      >
+                        <SelectTrigger id="groupLeader">
+                          <SelectValue placeholder="Select a group leader" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {groupLeaders.map((leader) => (
+                            <SelectItem key={leader.id} value={leader.id}>
+                              {leader.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
 
                   {/* Teachers Section */}
                   <div className="space-y-4">
                     <div className="flex justify-between items-center">
-                      <Label>Teachers *</Label>
+                      <Label>Teachers</Label>
                       <Button type="button" onClick={addTeacherField} size="sm">
                         <Plus className="h-4 w-4 mr-2" />
                         Add Teacher
                       </Button>
                     </div>
-                    {formData.teacherNames.map((name, index) => (
+                    {formData.teachers.map((teacherId, index) => (
                       <div
                         key={index}
-                        className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end"
+                        className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end"
                       >
                         <div>
-                          <Label htmlFor={`teacherName-${index}`}>
+                          <Label htmlFor={`teacher-${index}`}>
                             Teacher Name
                           </Label>
-                          <Input
-                            id={`teacherName-${index}`}
-                            value={name}
-                            onChange={(e) => {
-                              const newNames = [...formData.teacherNames];
-                              newNames[index] = e.target.value;
+                          <Select
+                            value={teacherId}
+                            onValueChange={(value) => {
+                              const newTeachers = [...formData.teachers];
+                              newTeachers[index] = value;
                               setFormData({
                                 ...formData,
-                                teacherNames: newNames,
+                                teachers: newTeachers,
                               });
                             }}
-                            required
-                          />
+                          >
+                            <SelectTrigger id={`teacher-${index}`}>
+                              <SelectValue placeholder="Select a teacher" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {teachers.map((teacher) => (
+                                <SelectItem key={teacher.id} value={teacher.id}>
+                                  {teacher.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </div>
-                        <div>
-                          <Label htmlFor={`teacherContact-${index}`}>
-                            Teacher Contact
-                          </Label>
-                          <Input
-                            id={`teacherContact-${index}`}
-                            value={formData.teacherContacts[index]}
-                            onChange={(e) => {
-                              const newContacts = [...formData.teacherContacts];
-                              newContacts[index] = e.target.value;
-                              setFormData({
-                                ...formData,
-                                teacherContacts: newContacts,
-                              });
-                            }}
-                            required
-                          />
-                        </div>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => removeTeacherField(index)}
-                          disabled={formData.teacherNames.length === 1}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        {formData.teachers.length > 0 && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => removeTeacherField(index)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -1265,95 +1488,80 @@ const StudyCenters = () => {
                     </div>
                     <div>
                       <Label htmlFor="editGroupLeader">Group Leader *</Label>
-                      <Input
-                        id="editGroupLeader"
+                      <Select
                         value={formData.groupLeader}
-                        onChange={(e) =>
+                        onValueChange={(value) =>
                           setFormData({
                             ...formData,
-                            groupLeader: e.target.value,
+                            groupLeader: value,
                           })
                         }
-                        required
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="editGroupLeaderContact">
-                        Group Leader Contact *
-                      </Label>
-                      <Input
-                        id="editGroupLeaderContact"
-                        value={formData.groupLeaderContact}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            groupLeaderContact: e.target.value,
-                          })
-                        }
-                        required
-                      />
+                      >
+                        <SelectTrigger id="editGroupLeader">
+                          <SelectValue placeholder="Select a group leader" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {groupLeaders.map((leader) => (
+                            <SelectItem key={leader.id} value={leader.id}>
+                              {leader.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
                     </div>
                   </div>
 
                   {/* Teachers Section */}
                   <div className="space-y-4">
                     <div className="flex justify-between items-center">
-                      <Label>Teachers *</Label>
+                      <Label>Teachers</Label>
                       <Button type="button" onClick={addTeacherField} size="sm">
                         <Plus className="h-4 w-4 mr-2" />
                         Add Teacher
                       </Button>
                     </div>
-                    {formData.teacherNames.map((name, index) => (
+                    {formData.teachers.map((teacherId, index) => (
                       <div
                         key={index}
-                        className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end"
+                        className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end"
                       >
                         <div>
-                          <Label htmlFor={`editTeacherName-${index}`}>
+                          <Label htmlFor={`editTeacher-${index}`}>
                             Teacher Name
                           </Label>
-                          <Input
-                            id={`editTeacherName-${index}`}
-                            value={name}
-                            onChange={(e) => {
-                              const newNames = [...formData.teacherNames];
-                              newNames[index] = e.target.value;
+                          <Select
+                            value={teacherId}
+                            onValueChange={(value) => {
+                              const newTeachers = [...formData.teachers];
+                              newTeachers[index] = value;
                               setFormData({
                                 ...formData,
-                                teacherNames: newNames,
+                                teachers: newTeachers,
                               });
                             }}
-                            required
-                          />
+                          >
+                            <SelectTrigger id={`editTeacher-${index}`}>
+                              <SelectValue placeholder="Select a teacher" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {teachers.map((teacher) => (
+                                <SelectItem key={teacher.id} value={teacher.id}>
+                                  {teacher.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </div>
-                        <div>
-                          <Label htmlFor={`editTeacherContact-${index}`}>
-                            Teacher Contact
-                          </Label>
-                          <Input
-                            id={`editTeacherContact-${index}`}
-                            value={formData.teacherContacts[index]}
-                            onChange={(e) => {
-                              const newContacts = [...formData.teacherContacts];
-                              newContacts[index] = e.target.value;
-                              setFormData({
-                                ...formData,
-                                teacherContacts: newContacts,
-                              });
-                            }}
-                            required
-                          />
-                        </div>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => removeTeacherField(index)}
-                          disabled={formData.teacherNames.length === 1}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        {formData.teachers.length > 0 && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => removeTeacherField(index)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
                       </div>
                     ))}
                   </div>

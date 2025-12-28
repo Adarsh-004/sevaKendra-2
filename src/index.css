@@ -4,48 +4,48 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --background: 0 0% 89%;
+    --foreground: 211 50% 13%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 211 50% 13%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 222.2 84% 4.9%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96%;
-    --accent-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 211 50% 13%;
+    --primary: 211 50% 23%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 211 49% 27%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 0 0% 89%;
+    --muted-foreground: 0 0% 40%;
+    --accent: 211 30% 51%;
+    --accent-foreground: 0 0% 100%;
     --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 89%;
+    --input: 0 0% 100%;
+    --ring: 211 50% 23%;
     --radius: 0.5rem;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 84% 4.9%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 94.1%;
+    --background: 211 50% 18%;
+    --foreground: 0 0% 95%;
+    --card: 211 50% 15%;
+    --card-foreground: 0 0% 95%;
+    --popover: 211 50% 15%;
+    --popover-foreground: 0 0% 95%;
+    --primary: 211 50% 23%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 211 49% 27%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 211 20% 45%;
+    --muted-foreground: 0 0% 75%;
+    --accent: 211 30% 51%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 211 50% 25%;
+    --input: 211 50% 20%;
+    --ring: 211 30% 51%;
   }
 }
 
@@ -60,14 +60,53 @@
 
 /* Custom health organization styles */
 .health-gradient {
-  background: linear-gradient(135deg, #2563eb 0%, #059669 100%);
+  background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--secondary)) 100%);
 }
 
 .health-card-shadow {
-  box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.1), 0 10px 10px -5px rgba(37, 99, 235, 0.04);
+  box-shadow: 0 10px 25px -5px rgba(27, 60, 83, 0.1), 0 10px 10px -5px rgba(27, 60, 83, 0.04);
 }
 
 .health-input-focus:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  border-color: hsl(var(--primary));
+  box-shadow: 0 0 0 3px rgba(27, 60, 83, 0.1);
+}
+
+/* Enhanced shadow utilities */
+.shadow-soft {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.shadow-elevated {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08), 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+
+.shadow-floating {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+/* Color palette utilities for consistent theming */
+.bg-primary-gradient {
+  background: linear-gradient(135deg, #1B3C53 0%, #234C6A 100%);
+}
+
+.bg-health-gradient {
+  background: linear-gradient(135deg, #DC2626 0%, #B91C1C 100%);
+}
+
+.bg-education-gradient {
+  background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+}
+
+.bg-social-gradient {
+  background: linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%);
+}
+
+/* Hover states for interactive elements */
+.card-hover {
+  @apply transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5;
+}
+
+.button-hover {
+  @apply transition-all duration-200 hover:shadow-md hover:scale-105 active:scale-95;
 } 

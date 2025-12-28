@@ -262,7 +262,7 @@ const SCStudents = () => {
       {/* Main Content */}
       <div className="flex-1 flex flex-col overflow-hidden lg:ml-0">
         {/* Mobile Header */}
-        <div className="lg:hidden bg-white shadow-sm p-4 flex items-center">
+        <div className="lg:hidden bg-white shadow-md p-4 flex items-center border-b border-slate-200">
           <Button
             variant="ghost"
             size="sm"

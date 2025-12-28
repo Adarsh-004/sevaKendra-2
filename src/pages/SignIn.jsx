@@ -74,16 +74,16 @@ export default function SignIn() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-      <Card className="w-full max-w-md shadow-lg border border-gray-200">
-        <CardHeader className="text-center space-y-2">
-          <div className="mx-auto p-3 bg-blue-600 rounded-full w-fit">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100 p-4">
+      <Card className="w-full max-w-md shadow-2xl border border-slate-200">
+        <CardHeader className="text-center space-y-2 bg-gradient-to-r from-blue-50 to-blue-100 border-b border-slate-200">
+          <div className="mx-auto p-3 bg-blue-600 rounded-full w-fit shadow-lg">
             <User className="w-6 h-6 text-white" />
           </div>
-          <CardTitle className="text-2xl font-bold text-gray-900">
+          <CardTitle className="text-2xl font-bold text-slate-900">
             Welcome Back
           </CardTitle>
-          <CardDescription className="text-gray-600">
+          <CardDescription className="text-slate-600">
             Sign in to your CRM
           </CardDescription>
         </CardHeader>

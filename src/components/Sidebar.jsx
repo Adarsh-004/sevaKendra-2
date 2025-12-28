@@ -26,6 +26,8 @@ import {
   Pill,
   Cross,
   ClipboardCheck,
+  BookOpen,
+  Award,
 } from "lucide-react";
 
 const Sidebar = ({ sidebarOpen, setSidebarOpen, activeItem = null }) => {
@@ -58,6 +60,12 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen, activeItem = null }) => {
           path: "/education/study-centers",
         },
         { name: "SC Students", icon: Users, path: "/education/sc-students" },
+        { name: "Teachers", icon: BookOpen, path: "/education/teachers" },
+        {
+          name: "Group Leaders",
+          icon: Award,
+          path: "/education/group-leaders",
+        },
         { name: "Dropouts", icon: UserMinus, path: "/education/dropouts" },
         { name: "Schools", icon: School, path: "/education/schools" },
         {
@@ -128,30 +136,30 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen, activeItem = null }) => {
     <>
       {/* Sidebar */}
       <div
-        className={`fixed inset-y-0 left-0 z-50 w-80 bg-white shadow-lg transform ${
+        className={`fixed inset-y-0 left-0 z-50 w-80 bg-white shadow-2xl transform ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        } transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0 h-screen`}
+        } transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0 min-h-screen flex flex-col border-r border-slate-200`}
       >
-        <div className="flex items-center justify-center h-16 px-4 border-b">
+        <div className="flex items-center justify-center h-16 px-4 border-b border-slate-200 bg-gradient-to-r from-blue-600 to-blue-700 shadow-md flex-shrink-0">
           <div className="flex items-center space-x-2">
-            <div className="p-2 bg-blue-600 rounded-lg">
-              <User className="w-5 h-5 text-white" />
+            <div className="p-2 bg-white rounded-lg shadow-sm">
+              <User className="w-5 h-5 text-blue-600" />
             </div>
-            <span className="text-lg font-semibold text-gray-900">
+            <span className="text-lg font-semibold text-white">
               Seva Kendra CRM
             </span>
           </div>
         </div>
 
-        <nav className="flex-1 mt-6 overflow-y-auto pb-4">
+        <nav className="flex-1 mt-6 overflow-y-auto pb-4 overflow-x-hidden">
           {/* Dashboard Link */}
           <div className="px-4 mb-6">
             <Link
               to="/dashboard"
-              className={`flex items-center px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+              className={`flex items-center px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
                 location.pathname === "/dashboard"
-                  ? "bg-blue-100 text-blue-700"
-                  : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
+                  ? "bg-blue-600 text-white shadow-md"
+                  : "text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:shadow-sm"
               }`}
             >
               <Home className="mr-3 h-5 w-5" />
@@ -163,10 +171,10 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen, activeItem = null }) => {
           <div className="px-4 mb-6">
             <Link
               to="/tracking"
-              className={`flex items-center px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+              className={`flex items-center px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
                 location.pathname === "/tracking"
-                  ? "bg-blue-100 text-blue-700"
-                  : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
+                  ? "bg-blue-600 text-white shadow-md"
+                  : "text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:shadow-sm"
               }`}
             >
               <ClipboardCheck className="mr-3 h-5 w-5" />
@@ -178,10 +186,10 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen, activeItem = null }) => {
           <div className="px-4 mb-6">
             <Link
               to="/module-reports"
-              className={`flex items-center px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+              className={`flex items-center px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
                 location.pathname === "/module-reports"
-                  ? "bg-blue-100 text-blue-700"
-                  : "text-gray-700 hover:bg-gray-100 hover:text-gray-900"
+                  ? "bg-blue-600 text-white shadow-md"
+                  : "text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:shadow-sm"
               }`}
             >
               <FileText className="mr-3 h-5 w-5" />
@@ -198,10 +206,10 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen, activeItem = null }) => {
                   onClick={() =>
                     setActiveTab(activeTab === tabKey ? null : tabKey)
                   }
-                  className={`w-full flex items-center justify-between px-4 py-3 text-sm font-medium rounded-md transition-colors ${
+                  className={`w-full flex items-center justify-between px-4 py-3 text-sm font-medium rounded-lg transition-all duration-200 ${
                     activeTab === tabKey
-                      ? "bg-blue-50 text-blue-700 border-l-4 border-blue-600"
-                      : "text-gray-700 hover:bg-gray-100"
+                      ? "bg-blue-600 text-white shadow-md border-l-4 border-blue-400"
+                      : "text-slate-700 hover:bg-slate-100 hover:shadow-sm"
                   }`}
                 >
                   <div className="flex items-center">
@@ -224,10 +232,10 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen, activeItem = null }) => {
                         <Link
                           key={subtab.name}
                           to={subtab.path}
-                          className={`flex items-center px-4 py-2 text-sm rounded-md transition-colors ${
+                          className={`flex items-center px-4 py-2 text-sm rounded-lg transition-all duration-200 ${
                             isActive
-                              ? "bg-blue-100 text-blue-700 font-medium"
-                              : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
+                              ? "bg-blue-100 text-blue-700 font-medium shadow-sm"
+                              : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                           }`}
                         >
                           <subtab.icon className="mr-3 h-4 w-4" />

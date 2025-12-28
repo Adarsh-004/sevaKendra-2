@@ -51,13 +51,13 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
-        // Custom health organization colors
+        // Custom health organization colors - using new palette
         health: {
-          primary: "#2563eb", // Blue for trust and medical
-          secondary: "#059669", // Green for health and wellness
-          accent: "#dc2626", // Red for emergency/health alerts
-          light: "#f0f9ff", // Light blue background
-          dark: "#1e40af", // Dark blue
+          primary: "#1B3C53", // Primary: Deep Blue
+          secondary: "#234C6A", // Secondary: Medium Blue
+          accent: "#456882", // Accent: Steel Blue
+          light: "#E3E3E3", // Background: Light Gray
+          dark: "#0f2a3d", // Darker shade of primary for contrast
         }
       },
       borderRadius: {

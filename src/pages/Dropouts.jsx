@@ -58,7 +58,7 @@ import {
   RefreshCw,
   Menu,
 } from "lucide-react";
-import { dropoutAPI } from "../services/api";
+import { dropoutAPI, scStudentAPI } from "../services/api";
 import Sidebar from "../components/Sidebar";
 
 const Dropouts = () => {
@@ -81,6 +81,8 @@ const Dropouts = () => {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
+  const [scStudents, setScStudents] = useState([]);
+  const [selectedStudent, setSelectedStudent] = useState("");
   const [formData, setFormData] = useState({
     householdCode: "",
     name: "",
@@ -129,19 +131,74 @@ const Dropouts = () => {
       };
 
       const response = await dropoutAPI.getAll(params);
-      setDropouts(response.data.data);
-      setPagination(response.data.pagination);
+      console.log("Dropout API Response:", response);
+      console.log("Dropout data:", response.data);
+
+      // Handle the response structure correctly
+      if (response.data && response.data.data) {
+        setDropouts(response.data.data);
+        setPagination(response.data.pagination);
+      } else {
+        // Fallback if structure is different
+        setDropouts(response.data || []);
+        setPagination({
+          page: pagination.page,
+          limit: pagination.limit,
+          total: 0,
+          pages: 0,
+        });
+      }
     } catch (error) {
       toast.error("Failed to fetch dropouts");
       console.error("Error fetching dropouts:", error);
+      setDropouts([]);
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Fetch SC Students
+  const fetchScStudents = async () => {
+    try {
+      const response = await scStudentAPI.getAll({});
+      setScStudents(response.data.data || []);
+    } catch (error) {
+      console.error("Error fetching SC students:", error);
+      toast.error("Failed to load SC students");
+      setScStudents([]);
+    }
+  };
+
+  // Auto-populate form when student is selected
+  const handleStudentSelect = (studentId) => {
+    setSelectedStudent(studentId);
+    const student = scStudents.find((s) => s._id === studentId);
+    if (student) {
+      setFormData({
+        ...formData,
+        householdCode: student.householdCode || "",
+        name: student.name || "",
+        gender: student.gender || "",
+        age: student.age || "",
+        contactNo: student.contactNo || "",
+        headOfHousehold: student.headOfHousehold || "",
+        wardNo: student.wardNo || "",
+        habitation: student.habitation || "",
+        projectResponsible: student.projectResponsible || "",
+      });
     }
   };
 
   useEffect(() => {
     fetchDropouts();
   }, [pagination.page, pagination.limit, searchTerm, filters]);
+
+  // Fetch SC students when create modal opens
+  useEffect(() => {
+    if (isCreateModalOpen || isEditModalOpen) {
+      fetchScStudents();
+    }
+  }, [isCreateModalOpen, isEditModalOpen]);
 
   // Handle form submission
   const handleSubmit = async (e) => {
@@ -212,6 +269,7 @@ const Dropouts = () => {
       photoDocumentation: {},
     });
     setSelectedDropout(null);
+    setSelectedStudent("");
     setIsCreateModalOpen(false);
     setIsEditModalOpen(false);
   };
@@ -254,7 +312,7 @@ const Dropouts = () => {
       {/* Main Content */}
       <div className="flex-1 flex flex-col overflow-hidden lg:ml-0">
         {/* Mobile Header */}
-        <div className="lg:hidden bg-white shadow-sm p-4 flex items-center">
+        <div className="lg:hidden bg-white shadow-md p-4 flex items-center border-b border-slate-200">
           <Button
             variant="ghost"
             size="sm"
@@ -272,8 +330,8 @@ const Dropouts = () => {
             {/* Header */}
             <div className="flex justify-between items-center">
               <div>
-                <h1 className="text-3xl font-bold text-gray-900">Dropouts</h1>
-                <p className="text-gray-600">Manage dropout records</p>
+                <h1 className="text-3xl font-bold text-slate-900">Dropouts</h1>
+                <p className="text-slate-600">Manage dropout records</p>
               </div>
               <Button onClick={() => setIsCreateModalOpen(true)}>
                 <Plus className="h-4 w-4 mr-2" />
@@ -282,8 +340,8 @@ const Dropouts = () => {
             </div>
 
             {/* Search and Filters */}
-            <Card>
-              <CardHeader>
+            <Card className="shadow-md hover:shadow-lg transition-shadow duration-300">
+              <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white">
                 <CardTitle className="flex items-center gap-2">
                   <Filter className="h-5 w-5" />
                   Search & Filters
@@ -305,8 +363,8 @@ const Dropouts = () => {
             </Card>
 
             {/* Dropouts Table */}
-            <Card>
-              <CardHeader>
+            <Card className="shadow-md">
+              <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white">
                 <CardTitle>Dropouts ({pagination.total})</CardTitle>
                 <CardDescription>
                   Manage and track all dropout records
@@ -465,6 +523,43 @@ const Dropouts = () => {
                   </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4">
+                  {/* Student Selection Section */}
+                  <div className="bg-blue-50 p-4 rounded-lg border border-blue-200 space-y-3">
+                    <div>
+                      <Label
+                        htmlFor="selectStudent"
+                        className="font-semibold text-blue-900"
+                      >
+                        Select from SC Students (Optional)
+                      </Label>
+                      <p className="text-sm text-blue-800 mb-2">
+                        Choose a student to auto-populate the form, or leave
+                        empty to enter manually.
+                      </p>
+                      <Select
+                        value={selectedStudent}
+                        onValueChange={handleStudentSelect}
+                      >
+                        <SelectTrigger id="selectStudent">
+                          <SelectValue placeholder="Search and select a student..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {scStudents.length === 0 ? (
+                            <SelectItem value="no-students" disabled>
+                              No SC students available
+                            </SelectItem>
+                          ) : (
+                            scStudents.map((student) => (
+                              <SelectItem key={student._id} value={student._id}>
+                                {student.name} - {student.householdCode}
+                              </SelectItem>
+                            ))
+                          )}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="householdCode">Household Code *</Label>
@@ -770,6 +865,43 @@ const Dropouts = () => {
                   </DialogDescription>
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4">
+                  {/* Student Selection Section */}
+                  <div className="bg-blue-50 p-4 rounded-lg border border-blue-200 space-y-3">
+                    <div>
+                      <Label
+                        htmlFor="editSelectStudent"
+                        className="font-semibold text-blue-900"
+                      >
+                        Update from SC Students (Optional)
+                      </Label>
+                      <p className="text-sm text-blue-800 mb-2">
+                        Choose a student to update form fields, or modify
+                        manually.
+                      </p>
+                      <Select
+                        value={selectedStudent}
+                        onValueChange={handleStudentSelect}
+                      >
+                        <SelectTrigger id="editSelectStudent">
+                          <SelectValue placeholder="Search and select a student..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {scStudents.length === 0 ? (
+                            <SelectItem value="no-students" disabled>
+                              No SC students available
+                            </SelectItem>
+                          ) : (
+                            scStudents.map((student) => (
+                              <SelectItem key={student._id} value={student._id}>
+                                {student.name} - {student.householdCode}
+                              </SelectItem>
+                            ))
+                          )}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="editHouseholdCode">

@@ -500,7 +500,7 @@ const TrackingDashboard = () => {
 
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Top bar */}
-        <div className="bg-white shadow-sm z-10 lg:hidden">
+        <div className="bg-white shadow-md z-10 lg:hidden border-b border-slate-200">
           <div className="px-4 py-3">
             <Button
               variant="ghost"

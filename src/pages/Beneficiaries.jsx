@@ -409,23 +409,26 @@ export default function Beneficiaries() {
       {/* Header */}
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Beneficiaries</h1>
-          <p className="text-gray-600">
+          <h1 className="text-2xl font-bold text-slate-900">Beneficiaries</h1>
+          <p className="text-slate-600">
             Manage beneficiary information and records
           </p>
         </div>
-        <Button onClick={handleAdd}>
+        <Button
+          onClick={handleAdd}
+          className="shadow-md hover:shadow-lg transition-all duration-200"
+        >
           <Plus className="w-4 h-4 mr-2" />
           Add Beneficiary
         </Button>
       </div>
 
       {/* Filters */}
-      <Card className="mb-6">
+      <Card className="mb-6 shadow-md hover:shadow-lg transition-shadow duration-300">
         <CardContent className="pt-6">
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400" />
               <Input
                 placeholder="Search beneficiaries..."
                 value={searchTerm}

@@ -13,7 +13,24 @@ import {
   Activity,
   Heart,
   Menu,
+  Scale,
+  Printer,
+  LineChart,
 } from "lucide-react";
+import {
+  BarChart,
+  Bar,
+  LineChart as RechartsLineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  Area,
+  AreaChart,
+} from "recharts";
 import Sidebar from "../components/Sidebar";
 import { Button } from "../components/ui/button";
 import {
@@ -41,18 +58,26 @@ import {
 import { Input } from "../components/ui/input";
 import { Badge } from "../components/ui/badge";
 import { toast } from "sonner";
-import { educationReportsAPI, healthReportsAPI } from "../services/api";
+import {
+  educationReportsAPI,
+  healthReportsAPI,
+  beneficiaryAPI,
+  entitlementsAPI,
+  legalAidServiceAPI,
+  workshopsAwarenessAPI,
+  cbucboDetailsAPI,
+} from "../services/api";
 
 const ModuleReports = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [module, setModule] = useState("");
-  const [reportType, setReportType] = useState("");
   const [category, setCategory] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [reportData, setReportData] = useState(null);
   const [chartData, setChartData] = useState(null);
+  const [chartType, setChartType] = useState("bar");
 
   // Additional filters based on category
   const [wardNo, setWardNo] = useState("");
@@ -71,6 +96,7 @@ const ModuleReports = () => {
   const modules = [
     { value: "education", label: "Education", icon: GraduationCap },
     { value: "health", label: "Health", icon: Heart },
+    { value: "social-justice", label: "Social Justice", icon: Scale },
   ];
 
   const educationCategories = [
@@ -95,10 +121,12 @@ const ModuleReports = () => {
     { value: "other-diseases", label: "Other Diseases" },
   ];
 
-  const reportTypes = [
-    { value: "summary", label: "Summary Report" },
-    { value: "detailed", label: "Detailed Report" },
-    { value: "analytics", label: "Analytics Report" },
+  const socialJusticeCategories = [
+    { value: "beneficiaries", label: "Beneficiaries" },
+    { value: "cbucbo", label: "CBUCBO Details" },
+    { value: "entitlements", label: "Entitlements" },
+    { value: "legal-aid", label: "Legal Aid Services" },
+    { value: "workshops", label: "Workshops & Awareness" },
   ];
 
   const statusOptions = [
@@ -150,12 +178,138 @@ const ModuleReports = () => {
   const getCurrentCategories = () => {
     if (module === "education") return educationCategories;
     if (module === "health") return healthCategories;
+    if (module === "social-justice") return socialJusticeCategories;
     return [];
+  };
+
+  const generateSocialJusticeReport = async (params) => {
+    const { category, startDate, endDate, ...filters } = params || {};
+
+    try {
+      let data = null;
+
+      switch (category) {
+        case "beneficiaries":
+          data = await beneficiaryAPI.getAll({
+            startDate,
+            endDate,
+            ...filters,
+          });
+          break;
+        case "cbucbo":
+          data = await cbucboDetailsAPI.getAll({
+            startDate,
+            endDate,
+            ...filters,
+          });
+          break;
+        case "entitlements":
+          data = await entitlementsAPI.getAll({
+            startDate,
+            endDate,
+            ...filters,
+          });
+          break;
+        case "legal-aid":
+          data = await legalAidServiceAPI.getAll({
+            startDate,
+            endDate,
+            ...filters,
+          });
+          break;
+        case "workshops":
+          data = await workshopsAwarenessAPI.getAll({
+            startDate,
+            endDate,
+            ...filters,
+          });
+          break;
+        default:
+          throw new Error("Unknown category for report generation");
+      }
+
+      // Normalize records
+      let records = [];
+      if (!data) {
+        records = [];
+      } else if (data.data) {
+        if (data.data.data && Array.isArray(data.data.data)) {
+          records = data.data.data;
+        } else if (data.data.records) {
+          records = data.data.records;
+        } else if (data.data.beneficiaries) {
+          records = data.data.beneficiaries;
+        } else if (data.data.cases) {
+          records = data.data.cases;
+        } else if (Array.isArray(data.data)) {
+          records = data.data;
+        } else {
+          records = [];
+        }
+      } else if (Array.isArray(data)) {
+        records = data;
+      } else if (data.records) {
+        records = data.records;
+      } else {
+        records = [];
+      }
+
+      // Build simple summary
+      const totalRecords = records.length;
+      const active = records.filter((r) => r.status === "active").length;
+      const pending = records.filter((r) => r.status === "pending").length;
+      const completed = records.filter((r) => r.status === "completed").length;
+      const completionRate = totalRecords
+        ? Math.round((completed / totalRecords) * 100)
+        : 0;
+
+      // Build basic monthly chart data
+      const months = [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep",
+        "Oct",
+        "Nov",
+        "Dec",
+      ];
+      const monthCounts = new Array(12).fill(0);
+      records.forEach((rec) => {
+        const d = new Date(rec.date || rec.createdAt || rec.dateOpened || null);
+        if (!isNaN(d)) monthCounts[d.getMonth()] += 1;
+      });
+
+      const chartData = {
+        labels: months,
+        datasets: [{ label: "Records", data: monthCounts }],
+      };
+
+      return {
+        report: {
+          summary: { totalRecords, active, pending, completed, completionRate },
+          records,
+        },
+        chartData,
+      };
+    } catch (err) {
+      throw err;
+    }
   };
 
   const getReportsAPI = () => {
     if (module === "education") return educationReportsAPI;
     if (module === "health") return healthReportsAPI;
+    if (module === "social-justice")
+      return {
+        generate: generateSocialJusticeReport,
+        exportPDF: () => {},
+        exportExcel: () => {},
+      };
     return null;
   };
 
@@ -173,8 +327,8 @@ const ModuleReports = () => {
       return;
     }
 
-    if (!reportType || !category) {
-      toast.error("Please select report type and category");
+    if (!category) {
+      toast.error("Please select category");
       return;
     }
 
@@ -191,7 +345,6 @@ const ModuleReports = () => {
     setLoading(true);
     try {
       const params = {
-        reportType,
         category,
         startDate,
         endDate,
@@ -220,6 +373,11 @@ const ModuleReports = () => {
           params.treatmentStatus = treatmentStatus;
         if (statusFilter && statusFilter !== "all")
           params.status = statusFilter;
+      } else if (module === "social-justice") {
+        if (wardNo) params.wardNo = wardNo;
+        if (habitation) params.habitation = habitation;
+        if (statusFilter && statusFilter !== "all")
+          params.status = statusFilter;
       }
 
       const reportsAPI = getReportsAPI();
@@ -235,126 +393,532 @@ const ModuleReports = () => {
     }
   };
 
-  const handleExportPDF = async () => {
+  const handleExportPDF = () => {
     if (!reportData) {
       toast.error("Please generate a report first");
       return;
     }
 
     try {
-      const params = {
-        reportType,
-        category,
-        startDate,
-        endDate,
-      };
+      // Generate comprehensive report content
+      const categoryLabel = getCategoryLabel(category);
+      const moduleLabel = module.charAt(0).toUpperCase() + module.slice(1);
+      const timestamp = new Date().toLocaleString();
 
-      // Add filters
-      if (module === "education") {
-        if (wardNo) params.wardNo = wardNo;
-        if (habitation) params.habitation = habitation;
-        if (centerName) params.centerName = centerName;
-        if (studentName) params.studentName = studentName;
-        if (schoolName) params.schoolName = schoolName;
-        if (examType && examType !== "all") params.examType = examType;
-        if (boardType && boardType !== "all") params.boardType = boardType;
-        if (statusFilter && statusFilter !== "all")
-          params.status = statusFilter;
-        if (classStandard && classStandard !== "all")
-          params.class = classStandard;
-      } else if (module === "health") {
-        if (wardNo) params.wardNo = wardNo;
-        if (habitation) params.habitation = habitation;
-        if (patientName) params.patientName = patientName;
-        if (diseaseType && diseaseType !== "all")
-          params.diseaseType = diseaseType;
-        if (treatmentStatus && treatmentStatus !== "all")
-          params.treatmentStatus = treatmentStatus;
-        if (statusFilter && statusFilter !== "all")
-          params.status = statusFilter;
+      let content = `${"=".repeat(80)}\n`;
+      content += `                    ${moduleLabel.toUpperCase()} MODULE REPORT\n`;
+      content += `                       ${categoryLabel.toUpperCase()}\n`;
+      content += `${"=".repeat(80)}\n\n`;
+
+      content += `Report Generated: ${timestamp}\n`;
+      content += `Reporting Period: ${new Date(
+        startDate
+      ).toLocaleDateString()} - ${new Date(endDate).toLocaleDateString()}\n`;
+      content += `Report Type: Comprehensive Analysis\n\n`;
+
+      content += `${"-".repeat(80)}\n`;
+      content += `EXECUTIVE SUMMARY\n`;
+      content += `${"-".repeat(80)}\n\n`;
+
+      content += `Total Records Processed:     ${(
+        reportData.summary?.totalRecords || 0
+      )
+        .toString()
+        .padStart(10)}\n`;
+      content += `Active Records:              ${(
+        reportData.summary?.active || 0
+      )
+        .toString()
+        .padStart(10)}\n`;
+      content += `Pending Records:             ${(
+        reportData.summary?.pending || 0
+      )
+        .toString()
+        .padStart(10)}\n`;
+      content += `Completed Records:           ${(
+        reportData.summary?.completed || 0
+      )
+        .toString()
+        .padStart(10)}\n`;
+      content += `Overall Completion Rate:     ${(
+        reportData.summary?.completionRate || 0
+      )
+        .toString()
+        .padStart(9)}%\n\n`;
+
+      // Add performance metrics
+      const activeRate = reportData.summary?.totalRecords
+        ? (
+            (reportData.summary.active / reportData.summary.totalRecords) *
+            100
+          ).toFixed(1)
+        : 0;
+      const pendingRate = reportData.summary?.totalRecords
+        ? (
+            (reportData.summary.pending / reportData.summary.totalRecords) *
+            100
+          ).toFixed(1)
+        : 0;
+
+      content += `Performance Metrics:\n`;
+      content += `  - Active Rate:    ${activeRate}%\n`;
+      content += `  - Pending Rate:   ${pendingRate}%\n`;
+      content += `  - Status:         ${
+        reportData.summary?.completionRate >= 75
+          ? "Excellent"
+          : reportData.summary?.completionRate >= 50
+          ? "Good"
+          : "Needs Attention"
+      }\n\n`;
+
+      content += `${"-".repeat(80)}\n`;
+      content += `DETAILED RECORDS ANALYSIS\n`;
+      content += `${"-".repeat(80)}\n\n`;
+
+      if (reportData.records && reportData.records.length > 0) {
+        reportData.records.forEach((record, index) => {
+          content += `[${(index + 1).toString().padStart(3, "0")}] `;
+          const name =
+            record.centreName ||
+            record.name ||
+            record.studentName ||
+            record.firstName ||
+            record.schoolName ||
+            record.patientName ||
+            record.campName ||
+            (record.firstName && record.lastName
+              ? `${record.firstName} ${record.lastName}`
+              : "N/A");
+          content += `${name}\n`;
+          content += `      Status: ${(record.status || "N/A")
+            .toUpperCase()
+            .padEnd(15)}`;
+          if (record.wardNo)
+            content += `Ward: ${record.wardNo.toString().padEnd(10)}`;
+          if (record.habitation) content += `Habitation: ${record.habitation}`;
+          content += `\n`;
+          if (record.date || record.createdAt) {
+            content += `      Date: ${new Date(
+              record.date || record.createdAt
+            ).toLocaleDateString()}\n`;
+          }
+          if (record.class) content += `      Class: ${record.class}\n`;
+          if (record.treatmentStatus)
+            content += `      Treatment: ${record.treatmentStatus}\n`;
+          content += `\n`;
+        });
+      } else {
+        content += `No records found for the specified criteria.\n\n`;
       }
 
-      const reportsAPI = getReportsAPI();
-      const response = await reportsAPI.exportPDF(params);
+      content += `${"-".repeat(80)}\n`;
+      content += `TREND ANALYSIS\n`;
+      content += `${"-".repeat(80)}\n\n`;
 
-      // Create download link
-      const blob = new Blob([response], { type: "application/pdf" });
+      if (chartData && chartData.datasets && chartData.datasets[0]) {
+        const monthlyData = chartData.datasets[0].data;
+        const months = chartData.labels;
+        content += `Monthly Distribution:\n\n`;
+        months.forEach((month, idx) => {
+          const count = monthlyData[idx] || 0;
+          const bar = "█".repeat(Math.min(count, 50));
+          content += `  ${month}: ${bar} ${count}\n`;
+        });
+
+        const total = monthlyData.reduce((a, b) => a + b, 0);
+        const avg = total > 0 ? (total / months.length).toFixed(1) : 0;
+        const max = Math.max(...monthlyData);
+        const maxMonth = months[monthlyData.indexOf(max)];
+
+        content += `\n`;
+        content += `  Total Across Period: ${total}\n`;
+        content += `  Monthly Average:     ${avg}\n`;
+        content += `  Peak Month:          ${maxMonth} (${max} records)\n`;
+      }
+
+      content += `\n${"-".repeat(80)}\n`;
+      content += `RECOMMENDATIONS\n`;
+      content += `${"-".repeat(80)}\n\n`;
+
+      if (reportData.summary?.completionRate < 50) {
+        content += `  • PRIORITY: Focus on completing pending items to improve completion rate\n`;
+        content += `  • Consider allocating additional resources to address backlog\n`;
+      } else if (reportData.summary?.completionRate < 75) {
+        content += `  • Continue monitoring pending items for timely completion\n`;
+        content += `  • Maintain current resource allocation\n`;
+      } else {
+        content += `  • Excellent performance - maintain current standards\n`;
+        content += `  • Document best practices for knowledge sharing\n`;
+      }
+
+      if (reportData.summary?.pending > reportData.summary?.active * 0.5) {
+        content += `  • High pending rate detected - review workflow efficiency\n`;
+      }
+
+      content += `\n${"=".repeat(80)}\n`;
+      content += `END OF REPORT\n`;
+      content += `${"=".repeat(80)}\n`;
+
+      // Create and download file
+      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `${module}-report-${category}-${startDate}-to-${endDate}.pdf`;
+      link.download = `${moduleLabel}_${categoryLabel}_Report_${startDate}_to_${endDate}.txt`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
 
-      toast.success("Report exported as PDF successfully!");
+      toast.success("Professional report exported successfully!");
     } catch (error) {
-      console.error("Error exporting PDF:", error);
-      toast.error(error.message || "Failed to export PDF");
+      console.error("Error exporting report:", error);
+      toast.error(error.message || "Failed to export report");
     }
   };
 
-  const handleExportExcel = async () => {
+  const handleExportExcel = () => {
     if (!reportData) {
       toast.error("Please generate a report first");
       return;
     }
 
     try {
-      const params = {
-        reportType,
-        category,
-        startDate,
-        endDate,
-      };
+      // Generate professional CSV content with Excel compatibility
+      const categoryLabel = getCategoryLabel(category);
+      const moduleLabel = module.charAt(0).toUpperCase() + module.slice(1);
+      const timestamp = new Date().toLocaleString();
 
-      // Add filters
-      if (module === "education") {
-        if (wardNo) params.wardNo = wardNo;
-        if (habitation) params.habitation = habitation;
-        if (centerName) params.centerName = centerName;
-        if (studentName) params.studentName = studentName;
-        if (schoolName) params.schoolName = schoolName;
-        if (examType && examType !== "all") params.examType = examType;
-        if (boardType && boardType !== "all") params.boardType = boardType;
-        if (statusFilter && statusFilter !== "all")
-          params.status = statusFilter;
-        if (classStandard && classStandard !== "all")
-          params.class = classStandard;
-      } else if (module === "health") {
-        if (wardNo) params.wardNo = wardNo;
-        if (habitation) params.habitation = habitation;
-        if (patientName) params.patientName = patientName;
-        if (diseaseType && diseaseType !== "all")
-          params.diseaseType = diseaseType;
-        if (treatmentStatus && treatmentStatus !== "all")
-          params.treatmentStatus = treatmentStatus;
-        if (statusFilter && statusFilter !== "all")
-          params.status = statusFilter;
+      let csvContent = `"${moduleLabel} Module - ${categoryLabel} Report"\n`;
+      csvContent += `"Generated: ${timestamp}"\n`;
+      csvContent += `"Period: ${new Date(
+        startDate
+      ).toLocaleDateString()} - ${new Date(endDate).toLocaleDateString()}"\n`;
+      csvContent += `\n`;
+
+      // Executive Summary Section
+      csvContent += `"EXECUTIVE SUMMARY"\n`;
+      csvContent += `"Metric","Value"\n`;
+      csvContent += `"Total Records","${
+        reportData.summary?.totalRecords || 0
+      }"\n`;
+      csvContent += `"Active Records","${reportData.summary?.active || 0}"\n`;
+      csvContent += `"Pending Records","${reportData.summary?.pending || 0}"\n`;
+      csvContent += `"Completed Records","${
+        reportData.summary?.completed || 0
+      }"\n`;
+      csvContent += `"Completion Rate","${
+        reportData.summary?.completionRate || 0
+      }%"\n`;
+
+      const activeRate = reportData.summary?.totalRecords
+        ? (
+            (reportData.summary.active / reportData.summary.totalRecords) *
+            100
+          ).toFixed(1)
+        : 0;
+      const pendingRate = reportData.summary?.totalRecords
+        ? (
+            (reportData.summary.pending / reportData.summary.totalRecords) *
+            100
+          ).toFixed(1)
+        : 0;
+
+      csvContent += `"Active Rate","${activeRate}%"\n`;
+      csvContent += `"Pending Rate","${pendingRate}%"\n`;
+      csvContent += `\n`;
+
+      // Monthly Trend Data
+      if (chartData && chartData.datasets && chartData.datasets[0]) {
+        csvContent += `"MONTHLY TREND ANALYSIS"\n`;
+        csvContent += `"Month","Records Count"\n`;
+        chartData.labels.forEach((month, idx) => {
+          const count = chartData.datasets[0].data[idx] || 0;
+          csvContent += `"${month}","${count}"\n`;
+        });
+        csvContent += `\n`;
       }
 
-      const reportsAPI = getReportsAPI();
-      const response = await reportsAPI.exportExcel(params);
+      // Detailed Records Section
+      csvContent += `"DETAILED RECORDS"\n`;
+      csvContent += `"No.","Name","Module","Category","Status","Date","Ward No","Habitation","Class","Treatment Status","Additional Info"\n`;
 
-      // Create download link
-      const blob = new Blob([response], {
-        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      if (reportData.records && reportData.records.length > 0) {
+        reportData.records.forEach((record, index) => {
+          const name =
+            record.centreName ||
+            record.name ||
+            record.studentName ||
+            record.firstName ||
+            record.schoolName ||
+            record.patientName ||
+            record.campName ||
+            (record.firstName && record.lastName
+              ? `${record.firstName} ${record.lastName}`
+              : "N/A");
+          const date =
+            record.date || record.createdAt
+              ? new Date(record.date || record.createdAt).toLocaleDateString()
+              : "N/A";
+          const wardNo = record.wardNo || "";
+          const habitation = record.habitation || "";
+          const classInfo = record.class || "";
+          const treatment = record.treatmentStatus || "";
+
+          let additionalInfo = [];
+          if (record.examType) additionalInfo.push(`Exam: ${record.examType}`);
+          if (record.boardType)
+            additionalInfo.push(`Board: ${record.boardType}`);
+          if (record.diseaseType)
+            additionalInfo.push(`Disease: ${record.diseaseType}`);
+          if (record.caseType) additionalInfo.push(`Case: ${record.caseType}`);
+          if (record.groupType)
+            additionalInfo.push(`Group: ${record.groupType}`);
+
+          csvContent += `"${
+            index + 1
+          }","${name}","${moduleLabel}","${categoryLabel}","${
+            record.status || "N/A"
+          }","${date}","${wardNo}","${habitation}","${classInfo}","${treatment}","${additionalInfo.join(
+            "; "
+          )}"\n`;
+        });
+      } else {
+        csvContent += `"No records available for the specified criteria"\n`;
+      }
+
+      csvContent += `\n`;
+      csvContent += `"REPORT METADATA"\n`;
+      csvContent += `"Generated By","Seva Kendra CRM"\n`;
+      csvContent += `"Report Version","1.0"\n`;
+      csvContent += `"Export Format","CSV (Excel Compatible)"\n`;
+
+      // Create CSV file with BOM for Excel compatibility
+      const BOM = "\uFEFF";
+      const blob = new Blob([BOM + csvContent], {
+        type: "text/csv;charset=utf-8;",
       });
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `${module}-report-${category}-${startDate}-to-${endDate}.xlsx`;
+      link.download = `${moduleLabel}_${categoryLabel}_Report_${startDate}_to_${endDate}.csv`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
 
-      toast.success("Report exported as Excel successfully!");
+      toast.success("Excel report exported successfully!");
     } catch (error) {
       console.error("Error exporting Excel:", error);
       toast.error(error.message || "Failed to export Excel");
     }
+  };
+
+  const handlePrintReport = () => {
+    if (!reportData) {
+      toast.error("Please generate a report first");
+      return;
+    }
+
+    const printWindow = window.open("", "_blank");
+    const categoryLabel = getCategoryLabel(category);
+    const moduleLabel = module.charAt(0).toUpperCase() + module.slice(1);
+    const timestamp = new Date().toLocaleString();
+
+    const printContent = `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>${moduleLabel} - ${categoryLabel} Report</title>
+        <style>
+          @media print {
+            @page { margin: 1cm; }
+            body { margin: 0; }
+          }
+          body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            padding: 20px;
+            color: #333;
+            line-height: 1.6;
+          }
+          .header {
+            text-align: center;
+            border-bottom: 3px solid #2563eb;
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+          }
+          .header h1 {
+            color: #1e40af;
+            margin: 0;
+            font-size: 28px;
+          }
+          .header h2 {
+            color: #6b7280;
+            margin: 5px 0;
+            font-size: 18px;
+            font-weight: normal;
+          }
+          .meta-info {
+            background: #f3f4f6;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+          }
+          .summary {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+          }
+          .summary-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+          }
+          .summary-card h3 {
+            margin: 0 0 10px 0;
+            font-size: 14px;
+            opacity: 0.9;
+          }
+          .summary-card .value {
+            font-size: 32px;
+            font-weight: bold;
+          }
+          table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+          }
+          th, td {
+            border: 1px solid #d1d5db;
+            padding: 12px;
+            text-align: left;
+          }
+          th {
+            background: #2563eb;
+            color: white;
+            font-weight: 600;
+          }
+          tr:nth-child(even) {
+            background: #f9fafb;
+          }
+          .footer {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 2px solid #e5e7eb;
+            text-align: center;
+            color: #6b7280;
+            font-size: 12px;
+          }
+          h2 {
+            color: #1e40af;
+            border-bottom: 2px solid #e5e7eb;
+            padding-bottom: 10px;
+            margin-top: 30px;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <h1>${moduleLabel} Module Report</h1>
+          <h2>${categoryLabel}</h2>
+        </div>
+        
+        <div class="meta-info">
+          <strong>Report Generated:</strong> ${timestamp}<br>
+          <strong>Reporting Period:</strong> ${new Date(
+            startDate
+          ).toLocaleDateString()} - ${new Date(endDate).toLocaleDateString()}
+        </div>
+        
+        <h2>Executive Summary</h2>
+        <div class="summary">
+          <div class="summary-card">
+            <h3>Total Records</h3>
+            <div class="value">${reportData.summary?.totalRecords || 0}</div>
+          </div>
+          <div class="summary-card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+            <h3>Active</h3>
+            <div class="value">${reportData.summary?.active || 0}</div>
+          </div>
+          <div class="summary-card" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+            <h3>Pending</h3>
+            <div class="value">${reportData.summary?.pending || 0}</div>
+          </div>
+          <div class="summary-card" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+            <h3>Completion Rate</h3>
+            <div class="value">${reportData.summary?.completionRate || 0}%</div>
+          </div>
+        </div>
+        
+        <h2>Detailed Records</h2>
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 50px;">#</th>
+              <th>Name</th>
+              <th>Status</th>
+              <th>Date</th>
+              <th>Ward No</th>
+              <th>Habitation</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${
+              reportData.records && reportData.records.length > 0
+                ? reportData.records
+                    .map((record, index) => {
+                      const name =
+                        record.centreName ||
+                        record.name ||
+                        record.studentName ||
+                        record.firstName ||
+                        record.schoolName ||
+                        record.patientName ||
+                        record.campName ||
+                        (record.firstName && record.lastName
+                          ? `${record.firstName} ${record.lastName}`
+                          : "N/A");
+                      const date =
+                        record.date || record.createdAt
+                          ? new Date(
+                              record.date || record.createdAt
+                            ).toLocaleDateString()
+                          : "N/A";
+                      return `
+                    <tr>
+                      <td>${index + 1}</td>
+                      <td>${name}</td>
+                      <td>${record.status || "N/A"}</td>
+                      <td>${date}</td>
+                      <td>${record.wardNo || "-"}</td>
+                      <td>${record.habitation || "-"}</td>
+                    </tr>
+                  `;
+                    })
+                    .join("")
+                : '<tr><td colspan="6" style="text-align: center;">No records available</td></tr>'
+            }
+          </tbody>
+        </table>
+        
+        <div class="footer">
+          <p>Generated by Seva Kendra CRM | Confidential Report</p>
+        </div>
+      </body>
+      </html>
+    `;
+
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+
+    // Wait for content to load before printing
+    printWindow.onload = () => {
+      printWindow.print();
+    };
+
+    toast.success("Print preview opened!");
   };
 
   const resetFilters = () => {
@@ -374,7 +938,6 @@ const ModuleReports = () => {
 
   const handleReset = () => {
     setModule("");
-    setReportType("");
     setCategory("");
     setStartDate("");
     setEndDate("");
@@ -896,25 +1459,6 @@ const ModuleReports = () => {
                   </Select>
                 </div>
 
-                {/* Report Type */}
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700">
-                    Report Type *
-                  </label>
-                  <Select value={reportType} onValueChange={setReportType}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select report type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {reportTypes.map((type) => (
-                        <SelectItem key={type.value} value={type.value}>
-                          {type.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
                 {/* Category */}
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-gray-700">
@@ -975,7 +1519,7 @@ const ModuleReports = () => {
               <div className="flex flex-wrap gap-3 mt-6 pt-6 border-t">
                 <Button
                   onClick={handleGenerateReport}
-                  disabled={loading || !module || !reportType || !category}
+                  disabled={loading || !module || !category}
                   className="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 shadow-md hover:shadow-lg transition-all"
                 >
                   {loading ? (
@@ -1107,7 +1651,7 @@ const ModuleReports = () => {
                         <TableHeader>
                           <TableRow className="bg-gray-100 hover:bg-gray-100">
                             <TableHead className="font-semibold text-gray-700">
-                              ID
+                              #
                             </TableHead>
                             <TableHead className="font-semibold text-gray-700">
                               Name
@@ -1135,14 +1679,19 @@ const ModuleReports = () => {
                             reportData.records.map((record, index) => (
                               <TableRow key={record._id || index}>
                                 <TableCell className="font-medium">
-                                  {record.id || record._id || `#${index + 1}`}
+                                  {index + 1}
                                 </TableCell>
                                 <TableCell>
-                                  {record.name ||
-                                    record.centerName ||
+                                  {record.centreName ||
+                                    record.name ||
                                     record.studentName ||
+                                    record.firstName ||
                                     record.schoolName ||
                                     record.patientName ||
+                                    record.campName ||
+                                    (record.firstName && record.lastName
+                                      ? `${record.firstName} ${record.lastName}`
+                                      : null) ||
                                     "N/A"}
                                 </TableCell>
                                 <TableCell>
@@ -1208,25 +1757,216 @@ const ModuleReports = () => {
                 {chartData && (
                   <Card className="border-0 shadow-lg">
                     <CardHeader className="bg-gradient-to-r from-indigo-50 to-purple-50 border-b">
-                      <CardTitle className="flex items-center gap-2 text-gray-900">
-                        <BarChart3 className="w-5 h-5 text-indigo-600" />
-                        Visual Analytics
-                      </CardTitle>
+                      <div className="flex items-center justify-between flex-wrap gap-3">
+                        <CardTitle className="flex items-center gap-2 text-gray-900">
+                          <BarChart3 className="w-5 h-5 text-indigo-600" />
+                          Visual Analytics - Monthly Trend
+                        </CardTitle>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant={
+                              chartType === "bar" ? "default" : "outline"
+                            }
+                            size="sm"
+                            onClick={() => setChartType("bar")}
+                            className="flex items-center gap-1"
+                          >
+                            <BarChart3 className="w-4 h-4" />
+                            Bar
+                          </Button>
+                          <Button
+                            variant={
+                              chartType === "line" ? "default" : "outline"
+                            }
+                            size="sm"
+                            onClick={() => setChartType("line")}
+                            className="flex items-center gap-1"
+                          >
+                            <LineChart className="w-4 h-4" />
+                            Line
+                          </Button>
+                          <Button
+                            variant={
+                              chartType === "area" ? "default" : "outline"
+                            }
+                            size="sm"
+                            onClick={() => setChartType("area")}
+                            className="flex items-center gap-1"
+                          >
+                            <Activity className="w-4 h-4" />
+                            Area
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={handlePrintReport}
+                            className="flex items-center gap-1"
+                          >
+                            <Printer className="w-4 h-4" />
+                            Print
+                          </Button>
+                        </div>
+                      </div>
                     </CardHeader>
                     <CardContent className="pt-6">
-                      <div className="h-64 flex items-center justify-center bg-gradient-to-br from-blue-50 to-purple-50 rounded-xl border-2 border-dashed border-blue-300">
-                        <div className="text-center text-gray-600">
-                          <div className="p-4 bg-blue-100 rounded-full inline-block mb-4">
-                            <BarChart3 className="w-12 h-12 text-blue-600" />
-                          </div>
-                          <p className="font-medium text-gray-700">
-                            Chart visualization will be displayed here
-                          </p>
-                          <p className="text-sm mt-2 text-gray-500">
-                            Integration with charting library (e.g., Recharts)
-                            recommended
-                          </p>
-                        </div>
+                      <div className="w-full h-80">
+                        {(() => {
+                          // Transform chart data for Recharts
+                          const transformedData =
+                            chartData.labels?.map((label, index) => ({
+                              month: label,
+                              count:
+                                chartData.datasets?.[0]?.data?.[index] || 0,
+                            })) || [];
+
+                          // Common chart props
+                          const chartMargin = {
+                            top: 5,
+                            right: 30,
+                            left: 20,
+                            bottom: 5,
+                          };
+                          const tooltipStyle = {
+                            backgroundColor: "#fff",
+                            border: "1px solid #ddd",
+                            borderRadius: "8px",
+                            boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+                          };
+
+                          return (
+                            <ResponsiveContainer width="100%" height="100%">
+                              {chartType === "bar" ? (
+                                <BarChart
+                                  data={transformedData}
+                                  margin={chartMargin}
+                                >
+                                  <CartesianGrid
+                                    strokeDasharray="3 3"
+                                    stroke="#e0e0e0"
+                                  />
+                                  <XAxis
+                                    dataKey="month"
+                                    stroke="#666"
+                                    style={{ fontSize: "12px" }}
+                                  />
+                                  <YAxis
+                                    stroke="#666"
+                                    style={{ fontSize: "12px" }}
+                                  />
+                                  <Tooltip contentStyle={tooltipStyle} />
+                                  <Legend
+                                    wrapperStyle={{ paddingTop: "20px" }}
+                                  />
+                                  <Bar
+                                    dataKey="count"
+                                    fill="#3b82f6"
+                                    radius={[8, 8, 0, 0]}
+                                    name="Total Records"
+                                  />
+                                </BarChart>
+                              ) : chartType === "line" ? (
+                                <RechartsLineChart
+                                  data={transformedData}
+                                  margin={chartMargin}
+                                >
+                                  <CartesianGrid
+                                    strokeDasharray="3 3"
+                                    stroke="#e0e0e0"
+                                  />
+                                  <XAxis
+                                    dataKey="month"
+                                    stroke="#666"
+                                    style={{ fontSize: "12px" }}
+                                  />
+                                  <YAxis
+                                    stroke="#666"
+                                    style={{ fontSize: "12px" }}
+                                  />
+                                  <Tooltip contentStyle={tooltipStyle} />
+                                  <Legend
+                                    wrapperStyle={{ paddingTop: "20px" }}
+                                  />
+                                  <Line
+                                    type="monotone"
+                                    dataKey="count"
+                                    stroke="#8b5cf6"
+                                    strokeWidth={3}
+                                    dot={{ fill: "#8b5cf6", r: 5 }}
+                                    activeDot={{ r: 7 }}
+                                    name="Total Records"
+                                  />
+                                </RechartsLineChart>
+                              ) : (
+                                <AreaChart
+                                  data={transformedData}
+                                  margin={chartMargin}
+                                >
+                                  <defs>
+                                    <linearGradient
+                                      id="colorCount"
+                                      x1="0"
+                                      y1="0"
+                                      x2="0"
+                                      y2="1"
+                                    >
+                                      <stop
+                                        offset="5%"
+                                        stopColor="#10b981"
+                                        stopOpacity={0.8}
+                                      />
+                                      <stop
+                                        offset="95%"
+                                        stopColor="#10b981"
+                                        stopOpacity={0.1}
+                                      />
+                                    </linearGradient>
+                                  </defs>
+                                  <CartesianGrid
+                                    strokeDasharray="3 3"
+                                    stroke="#e0e0e0"
+                                  />
+                                  <XAxis
+                                    dataKey="month"
+                                    stroke="#666"
+                                    style={{ fontSize: "12px" }}
+                                  />
+                                  <YAxis
+                                    stroke="#666"
+                                    style={{ fontSize: "12px" }}
+                                  />
+                                  <Tooltip contentStyle={tooltipStyle} />
+                                  <Legend
+                                    wrapperStyle={{ paddingTop: "20px" }}
+                                  />
+                                  <Area
+                                    type="monotone"
+                                    dataKey="count"
+                                    stroke="#10b981"
+                                    strokeWidth={2}
+                                    fillOpacity={1}
+                                    fill="url(#colorCount)"
+                                    name="Total Records"
+                                  />
+                                </AreaChart>
+                              )}
+                            </ResponsiveContainer>
+                          );
+                        })()}
+                      </div>
+                      <div className="mt-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                        <p className="text-sm text-gray-700">
+                          <span className="font-semibold">Insight:</span> This
+                          chart shows the monthly distribution of records for{" "}
+                          <span className="font-medium text-blue-700">
+                            {category}
+                          </span>{" "}
+                          in the{" "}
+                          <span className="font-medium text-blue-700">
+                            {module}
+                          </span>{" "}
+                          module. Switch between Bar, Line, and Area chart types
+                          to visualize the data differently.
+                        </p>
                       </div>
                     </CardContent>
                   </Card>

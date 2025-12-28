@@ -109,6 +109,8 @@ const Entitlements = () => {
   const [formData, setFormData] = useState({
     householdCode: "",
     idCode: "",
+    beneficiaryId: "",
+    beneficiaryName: "",
     name: "",
     gender: "",
     age: "",
@@ -119,6 +121,8 @@ const Entitlements = () => {
     projectResponsible: "",
     dateOfReporting: "",
     reportedBy: "",
+    entitlementType: "",
+    applicationDate: "",
     idProofAndDomicile: {
       typeOfDocument: "",
       natureOfIssue: "",
@@ -202,16 +206,32 @@ const Entitlements = () => {
     fetchEntitlements();
   }, [searchTerm, filters]);
 
+  const buildEntitlementPayload = () => {
+    const { entitlementType, ...rest } = formData;
+    const normalizedSchemes = {
+      ...(rest.schemes || {}),
+      eligibleSchemes:
+        entitlementType || rest.schemes?.eligibleSchemes || "",
+    };
+
+    return {
+      ...rest,
+      schemes: normalizedSchemes,
+    };
+  };
+
   // Handle form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
+      const payload = buildEntitlementPayload();
+
       if (selectedEntitlement) {
-        await entitlementsAPI.update(selectedEntitlement._id, formData);
+        await entitlementsAPI.update(selectedEntitlement._id, payload);
         toast.success("Entitlement updated successfully");
         setIsEditModalOpen(false);
       } else {
-        await entitlementsAPI.create(formData);
+        await entitlementsAPI.create(payload);
         toast.success("Entitlement created successfully");
         setIsCreateModalOpen(false);
       }
@@ -232,6 +252,8 @@ const Entitlements = () => {
     setFormData({
       householdCode: "",
       idCode: "",
+      beneficiaryId: "",
+      beneficiaryName: "",
       name: "",
       gender: "",
       age: "",
@@ -242,6 +264,8 @@ const Entitlements = () => {
       projectResponsible: "",
       dateOfReporting: "",
       reportedBy: "",
+      entitlementType: "",
+      applicationDate: "",
       idProofAndDomicile: {
         typeOfDocument: "",
         natureOfIssue: "",
@@ -312,6 +336,12 @@ const Entitlements = () => {
         return <Clock className="h-3 w-3" />;
     }
   };
+
+  const getEntitlementTypeLabel = (entitlement) =>
+    entitlement?.entitlementType ||
+    entitlement?.schemes?.eligibleSchemes ||
+    entitlement?.idProofAndDomicile?.typeOfDocument ||
+    "N/A";
 
   return (
     <div className="flex h-screen bg-gray-100">
@@ -432,7 +462,7 @@ const Entitlements = () => {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Beneficiary ID</TableHead>
+                        <TableHead>Entitlement ID</TableHead>
                         <TableHead>Beneficiary Name</TableHead>
                         <TableHead>Entitlement Type</TableHead>
                         <TableHead>Application Date</TableHead>
@@ -445,12 +475,14 @@ const Entitlements = () => {
                       {entitlements.map((entitlement) => (
                         <TableRow key={entitlement._id}>
                           <TableCell className="font-medium">
-                            {entitlement.beneficiaryId}
+                            {entitlement.idCode || entitlement._id || "—"}
                           </TableCell>
                           <TableCell>
                             <div>
                               <div className="font-medium">
-                                {entitlement.beneficiaryName}
+                                {entitlement.beneficiaryName ||
+                                  entitlement.name ||
+                                  ""}
                               </div>
                               <div className="text-sm text-muted-foreground">
                                 {entitlement.age} years, {entitlement.gender}
@@ -459,7 +491,7 @@ const Entitlements = () => {
                           </TableCell>
                           <TableCell>
                             <Badge variant="outline">
-                              {entitlement.entitlementType}
+                              {getEntitlementTypeLabel(entitlement)}
                             </Badge>
                           </TableCell>
                           <TableCell>
@@ -506,6 +538,12 @@ const Entitlements = () => {
                                     householdCode:
                                       entitlement.householdCode || "",
                                     idCode: entitlement.idCode || "",
+                                    beneficiaryId:
+                                      entitlement.beneficiaryId || "",
+                                    beneficiaryName:
+                                      entitlement.beneficiaryName ||
+                                      entitlement.name ||
+                                      "",
                                     name: entitlement.name || "",
                                     headOfHousehold:
                                       entitlement.headOfHousehold || "",
@@ -518,16 +556,14 @@ const Entitlements = () => {
                                         )[0]
                                       : "",
                                     reportedBy: entitlement.reportedBy || "",
-                                    beneficiaryId:
-                                      entitlement.beneficiaryId || "",
-                                    beneficiaryName:
-                                      entitlement.beneficiaryName || "",
                                     age: entitlement.age || "",
                                     gender: entitlement.gender || "",
                                     wardNo: entitlement.wardNo || "",
                                     habitation: entitlement.habitation || "",
                                     entitlementType:
-                                      entitlement.entitlementType || "",
+                                      entitlement.entitlementType ||
+                                      entitlement.schemes?.eligibleSchemes ||
+                                      "",
                                     entitlementDetails:
                                       entitlement.entitlementDetails || "",
                                     applicationDate: entitlement.applicationDate
@@ -563,6 +599,18 @@ const Entitlements = () => {
                                     contactNumber:
                                       entitlement.contactNumber || "",
                                     address: entitlement.address || "",
+                                    schemes: {
+                                      eligibleSchemes:
+                                        entitlement.entitlementType ||
+                                        entitlement.schemes?.eligibleSchemes ||
+                                        "",
+                                      natureOfIssue:
+                                        entitlement.schemes?.natureOfIssue ||
+                                        "",
+                                      status:
+                                        entitlement.schemes?.status ||
+                                        "Pending",
+                                    },
                                   });
                                   setIsEditModalOpen(true);
                                 }}

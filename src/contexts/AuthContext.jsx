@@ -116,7 +116,7 @@ export function AuthProvider({ children }) {
 
       // Make API call to backend dummy login endpoint
       const response = await fetch(
-        "https://sevakendra-backend.onrender.com/api/v1/auth/dummy-login",
+        "http://localhost:5000/api/v1/auth/dummy-login",
         {
           method: "POST",
           headers: {

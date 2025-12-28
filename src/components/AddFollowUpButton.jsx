@@ -108,7 +108,7 @@ const AddFollowUpButton = ({
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto shadow-xl">
           <DialogHeader>
             <DialogTitle>Add Follow-up</DialogTitle>
             <DialogDescription>
@@ -119,7 +119,7 @@ const AddFollowUpButton = ({
           <form onSubmit={handleSubmit}>
             <div className="space-y-4">
               {/* Record Info (read-only display) */}
-              <div className="p-3 bg-gray-50 rounded-md space-y-1">
+              <div className="p-3 bg-slate-50 rounded-md space-y-1 border border-slate-200 shadow-sm">
                 <div className="text-sm">
                   <span className="font-medium">Record:</span> {recordName}
                 </div>

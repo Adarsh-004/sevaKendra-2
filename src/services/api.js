@@ -774,8 +774,8 @@ export const dashboardAPI = {
           {
             label: "Cases Filed",
             data: [12, 19, 15, 25, 22, 18],
-            borderColor: "rgb(59, 130, 246)",
-            backgroundColor: "rgba(59, 130, 246, 0.1)",
+            borderColor: "rgb(27, 60, 83)",
+            backgroundColor: "rgba(27, 60, 83, 0.1)",
           },
         ],
       },
@@ -785,8 +785,8 @@ export const dashboardAPI = {
           {
             label: "New Beneficiaries",
             data: [8, 12, 10, 15, 18, 14],
-            borderColor: "rgb(34, 197, 94)",
-            backgroundColor: "rgba(34, 197, 94, 0.1)",
+            borderColor: "rgb(35, 76, 106)",
+            backgroundColor: "rgba(35, 76, 106, 0.1)",
           },
         ],
       },
@@ -1136,6 +1136,30 @@ export const studyCenterAPI = {
   delete: (id) => api.delete(`/education/study-centers/${id}`),
   getStats: () => api.get("/education/study-centers/stats"),
   getFilterOptions: () => api.get("/education/study-centers/filter-options"),
+};
+
+// Teacher API
+export const teacherAPI = {
+  getAll: (params) => api.get("/education/teachers", { params }),
+  getById: (id) => api.get(`/education/teachers/${id}`),
+  create: (data) => api.post("/education/teachers", data),
+  update: (id, data) => api.put(`/education/teachers/${id}`, data),
+  delete: (id) => api.delete(`/education/teachers/${id}`),
+  getDropdown: () => api.get("/education/teachers/dropdown"),
+  getStats: () => api.get("/education/teachers/stats"),
+  getFilterOptions: () => api.get("/education/teachers/filter-options"),
+};
+
+// Group Leader API
+export const groupLeaderAPI = {
+  getAll: (params) => api.get("/education/group-leaders", { params }),
+  getById: (id) => api.get(`/education/group-leaders/${id}`),
+  create: (data) => api.post("/education/group-leaders", data),
+  update: (id, data) => api.put(`/education/group-leaders/${id}`, data),
+  delete: (id) => api.delete(`/education/group-leaders/${id}`),
+  getDropdown: () => api.get("/education/group-leaders/dropdown"),
+  getStats: () => api.get("/education/group-leaders/stats"),
+  getFilterOptions: () => api.get("/education/group-leaders/filter-options"),
 };
 
 // SC Students API
@@ -1550,15 +1574,28 @@ export const educationReportsAPI = {
       }
 
       // Normalize records (some endpoints may return arrays or objects)
+      // The API returns { data: {...}, success: true, message: "..." }
       let records = [];
-      if (!data) records = [];
-      else if (Array.isArray(data)) records = data;
-      else if (data.records) records = data.records;
-      else if (data.data)
-        records = Array.isArray(data.data)
-          ? data.data
-          : data.data.records || [];
-      else records = [];
+      if (!data) {
+        records = [];
+      } else if (data.data) {
+        // data.data can be the service response with { data: [], pagination: {} }
+        if (data.data.data && Array.isArray(data.data.data)) {
+          records = data.data.data;
+        } else if (data.data.records) {
+          records = data.data.records;
+        } else if (Array.isArray(data.data)) {
+          records = data.data;
+        } else {
+          records = [];
+        }
+      } else if (Array.isArray(data)) {
+        records = data;
+      } else if (data.records) {
+        records = data.records;
+      } else {
+        records = [];
+      }
 
       // Build simple summary
       const totalRecords = records.length;
@@ -1692,15 +1729,28 @@ export const healthReportsAPI = {
       }
 
       // Normalize records (some endpoints may return arrays or objects)
+      // The API returns { data: {...}, success: true, message: "..." }
       let records = [];
-      if (!data) records = [];
-      else if (Array.isArray(data)) records = data;
-      else if (data.records) records = data.records;
-      else if (data.data)
-        records = Array.isArray(data.data)
-          ? data.data
-          : data.data.records || [];
-      else records = [];
+      if (!data) {
+        records = [];
+      } else if (data.data) {
+        // data.data can be the service response with { data: [], pagination: {} }
+        if (data.data.data && Array.isArray(data.data.data)) {
+          records = data.data.data;
+        } else if (data.data.records) {
+          records = data.data.records;
+        } else if (Array.isArray(data.data)) {
+          records = data.data;
+        } else {
+          records = [];
+        }
+      } else if (Array.isArray(data)) {
+        records = data;
+      } else if (data.records) {
+        records = data.records;
+      } else {
+        records = [];
+      }
 
       // Build simple summary
       const totalRecords = records.length;

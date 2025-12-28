@@ -87,8 +87,8 @@ const CBUCBODetails = () => {
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [filters, setFilters] = useState({
-    status: "all",
-    groupType: "all",
+    status: "",
+    groupType: "",
   });
   const [pagination, setPagination] = useState({
     page: 1,
@@ -139,39 +139,51 @@ const CBUCBODetails = () => {
   const fetchCBUCBODetails = async () => {
     setLoading(true);
     try {
+      // Remove noop filters like 'all' or empty before calling API
+      const sanitizedFilters = Object.fromEntries(
+        Object.entries(filters).filter(([_, v]) => v && v !== "all")
+      );
+
       const params = {
         page: pagination.page,
         limit: pagination.limit,
         search: searchTerm,
-        ...filters,
+        ...sanitizedFilters,
       };
 
       const response = await cbucboDetailsAPI.getAll(params);
+      console.log("CBUCBO API Response:", response);
+      console.log("CBUCBO data:", response.data);
 
-      // Handle response data with fallbacks
-      const cbucboData =
-        response.data.cbucboDetails ||
-        response.data.data ||
-        response.data ||
-        [];
-      setCbucboDetails(Array.isArray(cbucboData) ? cbucboData : []);
+      // Handle response data - backend returns { data: [...], pagination: {...} }
+      if (response.data && response.data.data) {
+        setCbucboDetails(
+          Array.isArray(response.data.data) ? response.data.data : []
+        );
 
-      // Handle pagination data - if not provided by API, create default pagination
-      if (response.data.pagination) {
-        setPagination(response.data.pagination);
-      } else {
-        // Create default pagination based on data length
+        // Map backend pagination format to frontend format
+        const backendPagination = response.data.pagination;
         setPagination({
-          page: 1,
-          limit: 10,
-          total: cbucboData.length,
-          pages: Math.ceil(cbucboData.length / 10),
+          page: backendPagination.currentPage || backendPagination.page || 1,
+          limit:
+            backendPagination.recordsPerPage || backendPagination.limit || 10,
+          total: backendPagination.totalRecords || backendPagination.total || 0,
+          pages: backendPagination.totalPages || backendPagination.pages || 0,
+        });
+      } else {
+        // Fallback for unexpected structure
+        const cbucboData = response.data?.cbucboDetails || response.data || [];
+        setCbucboDetails(Array.isArray(cbucboData) ? cbucboData : []);
+        setPagination({
+          page: pagination.page,
+          limit: pagination.limit,
+          total: 0,
+          pages: 0,
         });
       }
     } catch (error) {
       toast.error("Failed to fetch CBUCBO details");
       console.error("Error fetching CBUCBO details:", error);
-      // Set empty array on error to prevent undefined errors
       setCbucboDetails([]);
     } finally {
       setLoading(false);
@@ -181,11 +193,16 @@ const CBUCBODetails = () => {
   // Initial data load
   useEffect(() => {
     fetchCBUCBODetails();
-  }, []);
+  }, [pagination.page, pagination.limit]);
 
   // Refetch when search or filters change
   useEffect(() => {
-    fetchCBUCBODetails();
+    // Reset to page 1 when search or filters change
+    if (pagination.page !== 1) {
+      setPagination({ ...pagination, page: 1 });
+    } else {
+      fetchCBUCBODetails();
+    }
   }, [searchTerm, filters]);
 
   // Handle form submission
@@ -397,7 +414,7 @@ const CBUCBODetails = () => {
                         <TableHead>Type</TableHead>
                         <TableHead>Location</TableHead>
                         <TableHead>Members</TableHead>
-                        <TableHead>Status</TableHead>
+                        <TableHead>Leader</TableHead>
                         <TableHead>Actions</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -433,9 +450,17 @@ const CBUCBODetails = () => {
                             </div>
                           </TableCell>
                           <TableCell>
-                            <Badge className={getStatusColor(group.status)}>
-                              {group.status}
-                            </Badge>
+                            <div className="text-sm">
+                              <div className="font-medium">
+                                {group.groupLeader}
+                              </div>
+                              {group.contactNo && (
+                                <div className="flex items-center text-muted-foreground">
+                                  <Phone className="mr-1 h-3 w-3" />
+                                  {group.contactNo}
+                                </div>
+                              )}
+                            </div>
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center space-x-2">
@@ -469,40 +494,25 @@ const CBUCBODetails = () => {
                                     totalMembers: group.totalMembers || "",
                                     groupLeader: group.groupLeader || "",
                                     contactNo: group.contactNo || "",
-                                    president: group.president || {
-                                      name: "",
-                                      contactNo: "",
-                                      education: "",
-                                      occupation: "",
-                                      experience: "",
-                                    },
-                                    secretary: group.secretary || {
-                                      name: "",
-                                      contactNo: "",
-                                      education: "",
-                                      occupation: "",
-                                      experience: "",
-                                    },
-                                    treasurer: group.treasurer || {
-                                      name: "",
-                                      contactNo: "",
-                                      education: "",
-                                      occupation: "",
-                                      experience: "",
-                                    },
-                                    meetingFrequency:
-                                      group.meetingFrequency || "",
-                                    lastMeetingDate: group.lastMeetingDate
-                                      ? group.lastMeetingDate.split("T")[0]
-                                      : "",
-                                    bankAccountDetails:
-                                      group.bankAccountDetails || "",
-                                    savingsAmount: group.savingsAmount || "",
-                                    loanAmount: group.loanAmount || "",
-                                    status: group.status || "Active",
-                                    achievements: group.achievements || "",
-                                    challenges: group.challenges || "",
+                                    groupMentor: group.groupMentor || "",
+                                    listOfCapacityBuildingTrainings:
+                                      group.listOfCapacityBuildingTrainings ||
+                                      "",
+                                    trainingOutcomes:
+                                      group.trainingOutcomes || "",
+                                    actionPlanForGroup:
+                                      group.actionPlanForGroup || "",
                                     remarks: group.remarks || "",
+                                    progressReporting:
+                                      group.progressReporting || {},
+                                    majorAchievements:
+                                      group.majorAchievements || "",
+                                    photoDocumentation:
+                                      group.photoDocumentation || {
+                                        before: "",
+                                        intermediate: "",
+                                        after: "",
+                                      },
                                   });
                                   setIsEditModalOpen(true);
                                 }}

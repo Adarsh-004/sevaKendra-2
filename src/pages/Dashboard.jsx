@@ -32,6 +32,13 @@ import {
   Legend,
   Area,
   AreaChart,
+  ScatterChart,
+  Scatter,
+  RadarChart,
+  PolarGrid,
+  PolarAngleAxis,
+  PolarRadiusAxis,
+  Radar,
 } from "recharts";
 import {
   TrendingUp,
@@ -62,6 +69,15 @@ import {
   BarChart3,
   ArrowUpRight,
   ArrowDownRight,
+  ChevronDown,
+  ChevronUp,
+  Zap,
+  Home,
+  Pill,
+  Info,
+  MapPin,
+  Mail,
+  Percent,
 } from "lucide-react";
 import Sidebar from "../components/Sidebar";
 import {
@@ -147,29 +163,64 @@ const Dashboard = () => {
   });
 
   const [recentActivities, setRecentActivities] = useState([]);
+  const [expandedModules, setExpandedModules] = useState({
+    health: false,
+    education: false,
+    socialJustice: false,
+  });
+  const [performanceData, setPerformanceData] = useState([]);
 
-  // Colors for charts
+  // Colors for charts - using Tailwind palette
   const COLORS = {
-    primary: "#3b82f6",
-    secondary: "#10b981",
-    accent: "#f59e0b",
-    danger: "#ef4444",
-    purple: "#8b5cf6",
-    pink: "#ec4899",
-    teal: "#14b8a6",
-    orange: "#f97316",
+    primary: "rgb(27, 60, 83)", // slate-800 equivalent
+    secondary: "rgb(35, 76, 106)", // slate-700 equivalent
+    accent: "rgb(69, 104, 130)", // slate-600 equivalent
+    lightGray: "rgb(243, 244, 246)", // gray-100
+    darkPrimary: "rgb(15, 42, 61)", // slate-900 equivalent
+    mediumLight: "rgb(148, 163, 184)", // slate-400
+    lightMuted: "rgb(203, 213, 225)", // slate-300
+    accentLight: "rgb(100, 116, 139)", // slate-500
+    health: "rgb(220, 38, 38)", // red-600
+    education: "rgb(37, 99, 235)", // blue-600
+    socialJustice: "rgb(124, 58, 237)", // violet-600
+    warning: "rgb(249, 115, 22)", // orange-600
+    success: "rgb(22, 163, 74)", // green-600
+  };
+
+  // Utility to toggle module expansion
+  const toggleModuleExpanded = (module) => {
+    setExpandedModules((prev) => ({
+      ...prev,
+      [module]: !prev[module],
+    }));
   };
 
   const PIE_COLORS = [
     COLORS.primary,
     COLORS.secondary,
     COLORS.accent,
-    COLORS.purple,
-    COLORS.pink,
-    COLORS.teal,
-    COLORS.orange,
-    COLORS.danger,
+    COLORS.darkPrimary,
+    COLORS.mediumLight,
+    COLORS.accentLight,
+    COLORS.lightMuted,
+    COLORS.lightGray,
   ];
+
+  // Normalize totals from various module responses (supports different shapes)
+  const extractTotal = (settled) => {
+    if (!settled || settled.status !== "fulfilled") return 0;
+    // Axios interceptor returns response.data, so settled.value is top-level { data, success, message }
+    const top = settled.value;
+    const payload = top?.data; // expected { data: [...], pagination: {...} }
+    const pag = payload?.pagination || payload?.data?.pagination;
+    if (pag) {
+      return pag.total ?? pag.totalRecords ?? pag.count ?? 0;
+    }
+    // Fallbacks
+    if (Array.isArray(payload?.data)) return payload.data.length;
+    if (Array.isArray(top?.data)) return top.data.length;
+    return 0;
+  };
 
   // Fetch dashboard data
   const fetchDashboardData = async () => {
@@ -255,157 +306,57 @@ const Dashboard = () => {
       // Process module stats
       const healthStats = {
         totalCases: [
-          healthCampsData.status === "fulfilled"
-            ? healthCampsData.value?.data?.pagination?.total || 0
-            : 0,
-          elderlyData.status === "fulfilled"
-            ? elderlyData.value?.data?.pagination?.total || 0
-            : 0,
-          motherChildData.status === "fulfilled"
-            ? motherChildData.value?.data?.pagination?.total || 0
-            : 0,
-          adolescentsData.status === "fulfilled"
-            ? adolescentsData.value?.data?.pagination?.total || 0
-            : 0,
-          tuberculosisData.status === "fulfilled"
-            ? tuberculosisData.value?.data?.pagination?.total || 0
-            : 0,
-          hivData.status === "fulfilled"
-            ? hivData.value?.data?.pagination?.total || 0
-            : 0,
-          leprosyData.status === "fulfilled"
-            ? leprosyData.value?.data?.pagination?.total || 0
-            : 0,
-          addictionData.status === "fulfilled"
-            ? addictionData.value?.data?.pagination?.total || 0
-            : 0,
-          otherDiseasesData.status === "fulfilled"
-            ? otherDiseasesData.value?.data?.pagination?.total || 0
-            : 0,
-          pwdData.status === "fulfilled"
-            ? pwdData.value?.data?.pagination?.total || 0
-            : 0,
+          extractTotal(healthCampsData),
+          extractTotal(elderlyData),
+          extractTotal(motherChildData),
+          extractTotal(adolescentsData),
+          extractTotal(tuberculosisData),
+          extractTotal(hivData),
+          extractTotal(leprosyData),
+          extractTotal(addictionData),
+          extractTotal(otherDiseasesData),
+          extractTotal(pwdData),
         ].reduce((a, b) => a + b, 0),
-        healthCamps:
-          healthCampsData.status === "fulfilled"
-            ? healthCampsData.value?.data?.pagination?.total || 0
-            : 0,
-        elderlySupport:
-          elderlyData.status === "fulfilled"
-            ? elderlyData.value?.data?.pagination?.total || 0
-            : 0,
-        motherChildCare:
-          motherChildData.status === "fulfilled"
-            ? motherChildData.value?.data?.pagination?.total || 0
-            : 0,
-        adolescentPrograms:
-          adolescentsData.status === "fulfilled"
-            ? adolescentsData.value?.data?.pagination?.total || 0
-            : 0,
-        tuberculosis:
-          tuberculosisData.status === "fulfilled"
-            ? tuberculosisData.value?.data?.pagination?.total || 0
-            : 0,
-        hiv:
-          hivData.status === "fulfilled"
-            ? hivData.value?.data?.pagination?.total || 0
-            : 0,
-        leprosy:
-          leprosyData.status === "fulfilled"
-            ? leprosyData.value?.data?.pagination?.total || 0
-            : 0,
-        addiction:
-          addictionData.status === "fulfilled"
-            ? addictionData.value?.data?.pagination?.total || 0
-            : 0,
-        otherDiseases:
-          otherDiseasesData.status === "fulfilled"
-            ? otherDiseasesData.value?.data?.pagination?.total || 0
-            : 0,
-        pwdSupport:
-          pwdData.status === "fulfilled"
-            ? pwdData.value?.data?.pagination?.total || 0
-            : 0,
+        healthCamps: extractTotal(healthCampsData),
+        elderlySupport: extractTotal(elderlyData),
+        motherChildCare: extractTotal(motherChildData),
+        adolescentPrograms: extractTotal(adolescentsData),
+        tuberculosis: extractTotal(tuberculosisData),
+        hiv: extractTotal(hivData),
+        leprosy: extractTotal(leprosyData),
+        addiction: extractTotal(addictionData),
+        otherDiseases: extractTotal(otherDiseasesData),
+        pwdSupport: extractTotal(pwdData),
       };
 
       const educationStats = {
         totalStudents: [
-          studyCentersData.status === "fulfilled"
-            ? studyCentersData.value?.data?.pagination?.total || 0
-            : 0,
-          scStudentsData.status === "fulfilled"
-            ? scStudentsData.value?.data?.pagination?.total || 0
-            : 0,
-          dropoutsData.status === "fulfilled"
-            ? dropoutsData.value?.data?.pagination?.total || 0
-            : 0,
-          schoolsData.status === "fulfilled"
-            ? schoolsData.value?.data?.pagination?.total || 0
-            : 0,
-          competitiveExamsData.status === "fulfilled"
-            ? competitiveExamsData.value?.data?.pagination?.total || 0
-            : 0,
-          boardPrepData.status === "fulfilled"
-            ? boardPrepData.value?.data?.pagination?.total || 0
-            : 0,
+          extractTotal(studyCentersData),
+          extractTotal(scStudentsData),
+          extractTotal(dropoutsData),
+          extractTotal(schoolsData),
+          extractTotal(competitiveExamsData),
+          extractTotal(boardPrepData),
         ].reduce((a, b) => a + b, 0),
-        studyCenters:
-          studyCentersData.status === "fulfilled"
-            ? studyCentersData.value?.data?.pagination?.total || 0
-            : 0,
-        scStudents:
-          scStudentsData.status === "fulfilled"
-            ? scStudentsData.value?.data?.pagination?.total || 0
-            : 0,
-        dropoutRecovery:
-          dropoutsData.status === "fulfilled"
-            ? dropoutsData.value?.data?.pagination?.total || 0
-            : 0,
-        schools:
-          schoolsData.status === "fulfilled"
-            ? schoolsData.value?.data?.pagination?.total || 0
-            : 0,
-        competitiveExams:
-          competitiveExamsData.status === "fulfilled"
-            ? competitiveExamsData.value?.data?.pagination?.total || 0
-            : 0,
-        boardPreparation:
-          boardPrepData.status === "fulfilled"
-            ? boardPrepData.value?.data?.pagination?.total || 0
-            : 0,
+        studyCenters: extractTotal(studyCentersData),
+        scStudents: extractTotal(scStudentsData),
+        dropoutRecovery: extractTotal(dropoutsData),
+        schools: extractTotal(schoolsData),
+        competitiveExams: extractTotal(competitiveExamsData),
+        boardPreparation: extractTotal(boardPrepData),
       };
 
       const socialJusticeStats = {
         totalCases: [
-          cbucboData.status === "fulfilled"
-            ? cbucboData.value?.data?.pagination?.total || 0
-            : 0,
-          entitlementsData.status === "fulfilled"
-            ? entitlementsData.value?.data?.pagination?.total || 0
-            : 0,
-          legalAidData.status === "fulfilled"
-            ? legalAidData.value?.data?.pagination?.total || 0
-            : 0,
-          workshopsData.status === "fulfilled"
-            ? workshopsData.value?.data?.pagination?.total || 0
-            : 0,
+          extractTotal(cbucboData),
+          extractTotal(entitlementsData),
+          extractTotal(legalAidData),
+          extractTotal(workshopsData),
         ].reduce((a, b) => a + b, 0),
-        cbucboDetails:
-          cbucboData.status === "fulfilled"
-            ? cbucboData.value?.data?.pagination?.total || 0
-            : 0,
-        entitlements:
-          entitlementsData.status === "fulfilled"
-            ? entitlementsData.value?.data?.pagination?.total || 0
-            : 0,
-        legalAidServices:
-          legalAidData.status === "fulfilled"
-            ? legalAidData.value?.data?.pagination?.total || 0
-            : 0,
-        workshops:
-          workshopsData.status === "fulfilled"
-            ? workshopsData.value?.data?.pagination?.total || 0
-            : 0,
+        cbucboDetails: extractTotal(cbucboData),
+        entitlements: extractTotal(entitlementsData),
+        legalAidServices: extractTotal(legalAidData),
+        workshops: extractTotal(workshopsData),
       };
 
       setModuleStats({
@@ -475,7 +426,7 @@ const Dashboard = () => {
         monthlyTrends,
         moduleDistribution,
         genderDistribution: [
-          { name: "Female", value: 68, color: COLORS.pink },
+          { name: "Female", value: 68, color: COLORS.accentLight },
           { name: "Male", value: 32, color: COLORS.primary },
         ],
         ageDistribution: [
@@ -493,7 +444,7 @@ const Dashboard = () => {
             color: COLORS.accent,
           },
           { name: "Completed", value: completedCases, color: COLORS.primary },
-          { name: "On Hold", value: urgentCases, color: COLORS.purple },
+          { name: "On Hold", value: urgentCases, color: COLORS.mediumLight },
         ],
       });
 
@@ -501,6 +452,40 @@ const Dashboard = () => {
       if (activitiesData.status === "fulfilled") {
         setRecentActivities(activitiesData.value?.data?.activities || []);
       }
+
+      // Generate performance data for comparison
+      setPerformanceData([
+        {
+          category: "Health Camps",
+          target: 100,
+          completed: healthStats.healthCamps,
+          pending: Math.max(0, 100 - healthStats.healthCamps),
+        },
+        {
+          category: "SC Students",
+          target: 150,
+          completed: educationStats.scStudents,
+          pending: Math.max(0, 150 - educationStats.scStudents),
+        },
+        {
+          category: "Entitlements",
+          target: 80,
+          completed: socialJusticeStats.entitlements,
+          pending: Math.max(0, 80 - socialJusticeStats.entitlements),
+        },
+        {
+          category: "Study Centers",
+          target: 50,
+          completed: educationStats.studyCenters,
+          pending: Math.max(0, 50 - educationStats.studyCenters),
+        },
+        {
+          category: "Legal Aid",
+          target: 60,
+          completed: socialJusticeStats.legalAidServices,
+          pending: Math.max(0, 60 - socialJusticeStats.legalAidServices),
+        },
+      ]);
     } catch (error) {
       toast.error("Failed to fetch dashboard data");
       console.error("Error fetching dashboard data:", error);
@@ -516,10 +501,18 @@ const Dashboard = () => {
   // Get trend direction
   const getTrendDirection = (value) => {
     if (value > 0)
-      return { icon: TrendingUp, color: "text-green-600", bg: "bg-green-100" };
+      return {
+        icon: TrendingUp,
+        color: "text-health-primary",
+        bg: "bg-health-light",
+      };
     if (value < 0)
       return { icon: TrendingDown, color: "text-red-600", bg: "bg-red-100" };
-    return { icon: Activity, color: "text-gray-600", bg: "bg-gray-100" };
+    return {
+      icon: Activity,
+      color: "text-health-accent",
+      bg: "bg-health-light",
+    };
   };
 
   // Format number
@@ -529,6 +522,226 @@ const Dashboard = () => {
     }
     return num.toString();
   };
+
+  // Module Card Component with expansion
+  const ModuleCard = ({ title, icon: Icon, stats, color, module }) => {
+    const isExpanded = expandedModules[module];
+    const total = Object.values(stats).reduce((a, b) => a + b, 0);
+
+    return (
+      <Card
+        className={`border-l-4 shadow-md hover:shadow-xl transition-all duration-300 ${
+          color === "health"
+            ? "border-l-red-600"
+            : color === "education"
+            ? "border-l-blue-600"
+            : "border-l-violet-600"
+        }`}
+      >
+        <CardHeader
+          className="pb-3 cursor-pointer"
+          onClick={() => toggleModuleExpanded(module)}
+        >
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div
+                className={`p-2 rounded-lg ${
+                  color === "health"
+                    ? "bg-red-100"
+                    : color === "education"
+                    ? "bg-blue-100"
+                    : "bg-purple-100"
+                }`}
+              >
+                <Icon
+                  className={`h-5 w-5 ${
+                    color === "health"
+                      ? "text-red-600"
+                      : color === "education"
+                      ? "text-blue-600"
+                      : "text-purple-600"
+                  }`}
+                />
+              </div>
+              <div>
+                <CardTitle className="text-lg">{title}</CardTitle>
+                <CardDescription className="text-xs">
+                  {Object.keys(stats).length} Sub-categories
+                </CardDescription>
+              </div>
+            </div>
+            <div className="text-right">
+              <p className="text-2xl font-bold text-gray-900">{total}</p>
+              <p className="text-xs text-gray-500">Total Cases</p>
+            </div>
+          </div>
+        </CardHeader>
+
+        {isExpanded && (
+          <CardContent className="pt-0">
+            <div className="grid grid-cols-2 gap-3 mt-2">
+              {Object.entries(stats).map(([key, value]) => (
+                <div
+                  key={key}
+                  className={`p-2 rounded border ${
+                    color === "health"
+                      ? "border-red-200 bg-red-50"
+                      : color === "education"
+                      ? "border-blue-200 bg-blue-50"
+                      : "border-purple-200 bg-purple-50"
+                  }`}
+                >
+                  <p className="text-xs font-medium text-gray-600 capitalize">
+                    {key.replace(/([A-Z])/g, " $1").trim()}
+                  </p>
+                  <p className="text-lg font-bold text-gray-900">{value}</p>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        )}
+      </Card>
+    );
+  };
+
+  // KPI Card Component
+  const KPICard = ({
+    title,
+    value,
+    icon: Icon,
+    trend,
+    trendValue,
+    bgColor,
+  }) => (
+    <Card className="shadow-md hover:shadow-xl transition-all duration-300">
+      <CardContent className="p-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm font-medium text-gray-600">{title}</p>
+            <p className="text-3xl font-bold text-gray-900 mt-1">
+              {formatNumber(value)}
+            </p>
+            {trend && (
+              <div className="flex items-center mt-2">
+                {trend === "up" ? (
+                  <ArrowUpRight className="h-4 w-4 text-green-600 mr-1" />
+                ) : (
+                  <ArrowDownRight className="h-4 w-4 text-red-600 mr-1" />
+                )}
+                <span
+                  className={`text-sm font-medium ${
+                    trend === "up" ? "text-green-600" : "text-red-600"
+                  }`}
+                >
+                  {trendValue}%
+                </span>
+                <span className="text-sm text-gray-600 ml-2">
+                  from last month
+                </span>
+              </div>
+            )}
+          </div>
+          <div className={`p-4 rounded-full ${bgColor}`}>
+            <Icon className="h-6 w-6 text-white" />
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+
+  // Status Badge Component
+  const StatusBadge = ({ status, label }) => {
+    const statusConfig = {
+      active: { bg: "bg-green-100", text: "text-green-700", icon: "✓" },
+      pending: { bg: "bg-yellow-100", text: "text-yellow-700", icon: "⏱" },
+      completed: { bg: "bg-blue-100", text: "text-blue-700", icon: "✓" },
+      urgent: { bg: "bg-red-100", text: "text-red-700", icon: "!" },
+    };
+    const config = statusConfig[status] || statusConfig.active;
+    return (
+      <Badge className={`${config.bg} ${config.text} border-0`}>
+        {label || status.toUpperCase()}
+      </Badge>
+    );
+  };
+
+  // Performance Table Component
+  const PerformanceTable = () => (
+    <Card className="shadow-md hover:shadow-lg transition-shadow duration-300">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Zap className="h-5 w-5" />
+          Performance Overview
+        </CardTitle>
+        <CardDescription>
+          Target vs. Completed across key programs
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b bg-gray-50">
+                <th className="text-left py-3 px-4 font-semibold">Program</th>
+                <th className="text-center py-3 px-4 font-semibold">Target</th>
+                <th className="text-center py-3 px-4 font-semibold">
+                  Completed
+                </th>
+                <th className="text-center py-3 px-4 font-semibold">
+                  Progress
+                </th>
+                <th className="text-center py-3 px-4 font-semibold">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {performanceData.map((row) => {
+                const percentage = Math.round(
+                  (row.completed / row.target) * 100
+                );
+                const isComplete = percentage >= 100;
+                return (
+                  <tr key={row.category} className="border-b hover:bg-gray-50">
+                    <td className="py-3 px-4 font-medium">{row.category}</td>
+                    <td className="text-center py-3 px-4">{row.target}</td>
+                    <td className="text-center py-3 px-4 font-semibold">
+                      {row.completed}
+                    </td>
+                    <td className="py-3 px-4">
+                      <div className="flex items-center gap-2">
+                        <div className="w-24 bg-gray-200 rounded-full h-2">
+                          <div
+                            className={`h-2 rounded-full ${
+                              isComplete ? "bg-green-500" : "bg-blue-500"
+                            }`}
+                            style={{ width: `${Math.min(percentage, 100)}%` }}
+                          />
+                        </div>
+                        <span className="text-xs font-semibold w-8">
+                          {percentage}%
+                        </span>
+                      </div>
+                    </td>
+                    <td className="text-center py-3 px-4">
+                      <StatusBadge
+                        status={
+                          isComplete
+                            ? "completed"
+                            : percentage >= 75
+                            ? "active"
+                            : "pending"
+                        }
+                        label={`${percentage}%`}
+                      />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </CardContent>
+    </Card>
+  );
 
   return (
     <div className="flex h-screen bg-gray-50">
@@ -569,18 +782,21 @@ const Dashboard = () => {
 
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto">
-          <div className="container mx-auto p-6 space-y-6">
-            {/* Header */}
-            <div className="flex justify-between items-center">
+          <div className="container mx-auto p-4 md:p-6 space-y-6">
+            {/* Header Section */}
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
               <div>
-                <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
-                <p className="text-gray-600">
-                  Overview of all NGO activities and beneficiary services
+                <h1 className="text-3xl md:text-4xl font-bold text-gray-900">
+                  Seva Kendra
+                </h1>
+                <p className="text-gray-600 mt-1">
+                  Comprehensive overview of all programs and beneficiary
+                  services
                 </p>
               </div>
-              <div className="flex items-center space-x-4">
+              <div className="flex items-center gap-2 w-full md:w-auto">
                 <Select value={dateRange} onValueChange={setDateRange}>
-                  <SelectTrigger className="w-48">
+                  <SelectTrigger className="w-full md:w-48">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -594,354 +810,146 @@ const Dashboard = () => {
                   variant="outline"
                   onClick={fetchDashboardData}
                   disabled={loading}
-                  className="hidden lg:flex"
+                  size="sm"
                 >
                   <RefreshCw
-                    className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`}
+                    className={`h-4 w-4 ${loading ? "animate-spin" : ""}`}
                   />
-                  Refresh
-                </Button>
-                <Button variant="outline" className="hidden lg:flex">
-                  <Download className="h-4 w-4 mr-2" />
-                  Export Report
                 </Button>
               </div>
             </div>
 
-            {/* Key Metrics */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600">
-                        Total Beneficiaries
-                      </p>
-                      <p className="text-2xl font-bold text-gray-900">
-                        {formatNumber(overviewStats.totalBeneficiaries)}
-                      </p>
-                    </div>
-                    <div className="p-3 bg-blue-100 rounded-full">
-                      <Users className="h-6 w-6 text-blue-600" />
-                    </div>
-                  </div>
-                  <div className="flex items-center mt-4">
-                    <ArrowUpRight className="h-4 w-4 text-green-600 mr-1" />
-                    <span className="text-sm text-green-600 font-medium">
-                      +12%
-                    </span>
-                    <span className="text-sm text-gray-600 ml-2">
-                      from last month
-                    </span>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600">
-                        Active Cases
-                      </p>
-                      <p className="text-2xl font-bold text-gray-900">
-                        {formatNumber(overviewStats.activeCases)}
-                      </p>
-                    </div>
-                    <div className="p-3 bg-green-100 rounded-full">
-                      <Activity className="h-6 w-6 text-green-600" />
-                    </div>
-                  </div>
-                  <div className="flex items-center mt-4">
-                    <ArrowUpRight className="h-4 w-4 text-green-600 mr-1" />
-                    <span className="text-sm text-green-600 font-medium">
-                      +8%
-                    </span>
-                    <span className="text-sm text-gray-600 ml-2">
-                      from last month
-                    </span>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600">
-                        Completed Cases
-                      </p>
-                      <p className="text-2xl font-bold text-gray-900">
-                        {formatNumber(overviewStats.completedThisMonth)}
-                      </p>
-                    </div>
-                    <div className="p-3 bg-purple-100 rounded-full">
-                      <CheckCircle className="h-6 w-6 text-purple-600" />
-                    </div>
-                  </div>
-                  <div className="flex items-center mt-4">
-                    <ArrowUpRight className="h-4 w-4 text-green-600 mr-1" />
-                    <span className="text-sm text-green-600 font-medium">
-                      +15%
-                    </span>
-                    <span className="text-sm text-gray-600 ml-2">
-                      from last month
-                    </span>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-medium text-gray-600">
-                        Urgent Cases
-                      </p>
-                      <p className="text-2xl font-bold text-gray-900">
-                        {formatNumber(overviewStats.urgentCases)}
-                      </p>
-                    </div>
-                    <div className="p-3 bg-red-100 rounded-full">
-                      <AlertTriangle className="h-6 w-6 text-red-600" />
-                    </div>
-                  </div>
-                  <div className="flex items-center mt-4">
-                    <ArrowDownRight className="h-4 w-4 text-red-600 mr-1" />
-                    <span className="text-sm text-red-600 font-medium">
-                      -5%
-                    </span>
-                    <span className="text-sm text-gray-600 ml-2">
-                      from last month
-                    </span>
-                  </div>
-                </CardContent>
-              </Card>
+            {/* Top KPI Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              <KPICard
+                title="Total Beneficiaries"
+                value={overviewStats.totalBeneficiaries}
+                icon={Users}
+                trend="up"
+                trendValue="12"
+                bgColor="bg-blue-500"
+              />
+              <KPICard
+                title="Active Cases"
+                value={overviewStats.activeCases}
+                icon={Activity}
+                trend="up"
+                trendValue="8"
+                bgColor="bg-green-500"
+              />
+              <KPICard
+                title="Completed Cases"
+                value={overviewStats.completedThisMonth}
+                icon={CheckCircle}
+                trend="up"
+                trendValue="15"
+                bgColor="bg-purple-500"
+              />
+              <KPICard
+                title="Urgent Cases"
+                value={overviewStats.urgentCases}
+                icon={AlertTriangle}
+                trend="down"
+                trendValue="5"
+                bgColor="bg-red-500"
+              />
             </div>
 
-            {/* Module Overview Cards */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* Health Module */}
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="flex items-center gap-2">
-                    <div className="p-2 bg-red-100 rounded-lg">
-                      <Heart className="h-5 w-5 text-red-600" />
-                    </div>
-                    Health Services
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-gray-600">Total Cases</span>
-                      <span className="font-semibold">
-                        {moduleStats.health.totalCases}
-                      </span>
-                    </div>
-                    <div className="space-y-2">
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Health Camps</span>
-                        <span>{moduleStats.health.healthCamps}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Elderly Support</span>
-                        <span>{moduleStats.health.elderlySupport}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Mother & Child</span>
-                        <span>{moduleStats.health.motherChildCare}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">
-                          Adolescent Programs
-                        </span>
-                        <span>{moduleStats.health.adolescentPrograms}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Tuberculosis</span>
-                        <span>{moduleStats.health.tuberculosis}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">HIV</span>
-                        <span>{moduleStats.health.hiv}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Leprosy</span>
-                        <span>{moduleStats.health.leprosy}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Addiction</span>
-                        <span>{moduleStats.health.addiction}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Other Diseases</span>
-                        <span>{moduleStats.health.otherDiseases}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">PWD Support</span>
-                        <span>{moduleStats.health.pwdSupport}</span>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Education Module */}
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="flex items-center gap-2">
-                    <div className="p-2 bg-green-100 rounded-lg">
-                      <GraduationCap className="h-5 w-5 text-green-600" />
-                    </div>
-                    Education Services
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-gray-600">
-                        Total Students
-                      </span>
-                      <span className="font-semibold">
-                        {moduleStats.education.totalStudents}
-                      </span>
-                    </div>
-                    <div className="space-y-2">
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Study Centers</span>
-                        <span>{moduleStats.education.studyCenters}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">SC Students</span>
-                        <span>{moduleStats.education.scStudents}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Dropout Recovery</span>
-                        <span>{moduleStats.education.dropoutRecovery}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Schools</span>
-                        <span>{moduleStats.education.schools}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Competitive Exams</span>
-                        <span>{moduleStats.education.competitiveExams}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Board Preparation</span>
-                        <span>{moduleStats.education.boardPreparation}</span>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {/* Social Justice Module */}
-              <Card>
-                <CardHeader className="pb-3">
-                  <CardTitle className="flex items-center gap-2">
-                    <div className="p-2 bg-blue-100 rounded-lg">
-                      <Scale className="h-5 w-5 text-blue-600" />
-                    </div>
-                    Social Justice
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-gray-600">Total Cases</span>
-                      <span className="font-semibold">
-                        {moduleStats.socialJustice.totalCases}
-                      </span>
-                    </div>
-                    <div className="space-y-2">
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">CBUCBO Details</span>
-                        <span>{moduleStats.socialJustice.cbucboDetails}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Entitlements</span>
-                        <span>{moduleStats.socialJustice.entitlements}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Legal Aid</span>
-                        <span>
-                          {moduleStats.socialJustice.legalAidServices}
-                        </span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-gray-600">Workshops</span>
-                        <span>{moduleStats.socialJustice.workshops}</span>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+            {/* Module Overview Cards - Expandable */}
+            <div>
+              <h2 className="text-xl font-bold text-gray-900 mb-4">
+                Module Overview
+              </h2>
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <ModuleCard
+                  title="Health Services"
+                  icon={Heart}
+                  stats={moduleStats.health}
+                  color="health"
+                  module="health"
+                />
+                <ModuleCard
+                  title="Education Programs"
+                  icon={GraduationCap}
+                  stats={moduleStats.education}
+                  color="education"
+                  module="education"
+                />
+                <ModuleCard
+                  title="Social Justice"
+                  icon={Scale}
+                  stats={moduleStats.socialJustice}
+                  color="socialJustice"
+                  module="socialJustice"
+                />
+              </div>
             </div>
+
+            {/* Performance Table */}
+            <PerformanceTable />
 
             {/* Charts Section */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Monthly Trends Chart */}
-              <Card>
+              {/* Monthly Trends */}
+              <Card className="shadow-md hover:shadow-lg transition-shadow duration-300">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <BarChart3 className="h-5 w-5" />
                     Monthly Activity Trends
                   </CardTitle>
                   <CardDescription>
-                    Cases and services across all modules over time
+                    Activity progression across modules
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <ResponsiveContainer width="100%" height={300}>
-                    <AreaChart data={chartData.monthlyTrends}>
-                      <CartesianGrid strokeDasharray="3 3" />
+                    <BarChart data={chartData.monthlyTrends}>
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        stroke="rgb(226, 232, 240)"
+                      />
                       <XAxis dataKey="month" />
                       <YAxis />
-                      <Tooltip />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: "#fff",
+                          border: `1px solid ${COLORS.lightGray}`,
+                          borderRadius: "8px",
+                        }}
+                      />
                       <Legend />
-                      <Area
-                        type="monotone"
+                      <Bar
                         dataKey="health"
-                        stackId="1"
-                        stroke={COLORS.danger}
-                        fill={COLORS.danger}
-                        fillOpacity={0.6}
+                        fill={COLORS.health}
                         name="Health"
+                        radius={[4, 4, 0, 0]}
                       />
-                      <Area
-                        type="monotone"
+                      <Bar
                         dataKey="education"
-                        stackId="1"
-                        stroke={COLORS.secondary}
-                        fill={COLORS.secondary}
-                        fillOpacity={0.6}
+                        fill={COLORS.education}
                         name="Education"
+                        radius={[4, 4, 0, 0]}
                       />
-                      <Area
-                        type="monotone"
+                      <Bar
                         dataKey="socialJustice"
-                        stackId="1"
-                        stroke={COLORS.primary}
-                        fill={COLORS.primary}
-                        fillOpacity={0.6}
+                        fill={COLORS.socialJustice}
                         name="Social Justice"
+                        radius={[4, 4, 0, 0]}
                       />
-                    </AreaChart>
+                    </BarChart>
                   </ResponsiveContainer>
                 </CardContent>
               </Card>
 
-              {/* Module Distribution */}
-              <Card>
+              {/* Module Distribution Pie */}
+              <Card className="shadow-md hover:shadow-lg transition-shadow duration-300">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <PieChartIcon className="h-5 w-5" />
                     Service Distribution
                   </CardTitle>
                   <CardDescription>
-                    Distribution of services across modules
+                    Proportion of services by module
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -952,30 +960,34 @@ const Dashboard = () => {
                         cx="50%"
                         cy="50%"
                         innerRadius={60}
-                        outerRadius={120}
+                        outerRadius={100}
                         paddingAngle={5}
                         dataKey="value"
+                        label={({ name, percentage }) =>
+                          `${name} ${percentage}%`
+                        }
                       >
                         {chartData.moduleDistribution.map((entry, index) => (
                           <Cell key={`cell-${index}`} fill={entry.color} />
                         ))}
                       </Pie>
-                      <Tooltip />
-                      <Legend />
+                      <Tooltip formatter={(value) => formatNumber(value)} />
                     </PieChart>
                   </ResponsiveContainer>
                 </CardContent>
               </Card>
             </div>
 
-            {/* Demographics and Status Overview */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Demographics Section */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* Gender Distribution */}
-              <Card>
+              <Card className="shadow-sm hover:shadow-md transition-shadow duration-300">
                 <CardHeader>
-                  <CardTitle>Gender Distribution</CardTitle>
-                  <CardDescription>
-                    Beneficiary distribution by gender
+                  <CardTitle className="text-base">
+                    Gender Distribution
+                  </CardTitle>
+                  <CardDescription className="text-xs">
+                    Beneficiary breakdown by gender
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -985,7 +997,7 @@ const Dashboard = () => {
                         data={chartData.genderDistribution}
                         cx="50%"
                         cy="50%"
-                        outerRadius={80}
+                        outerRadius={70}
                         dataKey="value"
                         label={({ name, value }) => `${name}: ${value}%`}
                       >
@@ -993,76 +1005,236 @@ const Dashboard = () => {
                           <Cell key={`cell-${index}`} fill={entry.color} />
                         ))}
                       </Pie>
-                      <Tooltip />
                     </PieChart>
                   </ResponsiveContainer>
                 </CardContent>
               </Card>
 
-              {/* Status Distribution */}
-              <Card>
+              {/* Age Distribution */}
+              <Card className="shadow-sm hover:shadow-md transition-shadow duration-300">
                 <CardHeader>
-                  <CardTitle>Case Status Overview</CardTitle>
-                  <CardDescription>
-                    Current status of all cases across modules
+                  <CardTitle className="text-base">Age Distribution</CardTitle>
+                  <CardDescription className="text-xs">
+                    Beneficiary breakdown by age group
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <ResponsiveContainer width="100%" height={200}>
-                    <BarChart data={chartData.statusDistribution}>
+                    <BarChart
+                      data={chartData.ageDistribution}
+                      layout="vertical"
+                    >
                       <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="name" />
-                      <YAxis />
+                      <XAxis type="number" />
+                      <YAxis type="category" dataKey="name" width={60} />
                       <Tooltip />
-                      <Bar dataKey="value" radius={[4, 4, 0, 0]}>
-                        {chartData.statusDistribution.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={entry.color} />
-                        ))}
-                      </Bar>
+                      <Bar
+                        dataKey="value"
+                        fill={COLORS.secondary}
+                        radius={[0, 4, 4, 0]}
+                      />
                     </BarChart>
                   </ResponsiveContainer>
+                </CardContent>
+              </Card>
+
+              {/* Status Distribution */}
+              <Card className="shadow-sm hover:shadow-md transition-shadow duration-300">
+                <CardHeader>
+                  <CardTitle className="text-base">Case Status</CardTitle>
+                  <CardDescription className="text-xs">
+                    Overall case status breakdown
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    {chartData.statusDistribution.map((status, index) => (
+                      <div key={index}>
+                        <div className="flex justify-between items-center mb-1">
+                          <span className="text-sm font-medium text-gray-700">
+                            {status.name}
+                          </span>
+                          <span className="text-sm font-bold text-gray-900">
+                            {status.value}
+                          </span>
+                        </div>
+                        <div className="w-full bg-gray-200 rounded-full h-2">
+                          <div
+                            className="h-2 rounded-full"
+                            style={{
+                              width: `${Math.min(
+                                (status.value /
+                                  overviewStats.totalBeneficiaries) *
+                                  100 || 0,
+                                100
+                              )}%`,
+                              backgroundColor: status.color,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* Program Insights and Recent Activities */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Program Insights */}
+              <Card className="lg:col-span-2 shadow-md hover:shadow-lg transition-shadow duration-300">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Zap className="h-5 w-5" />
+                    Quick Insights
+                  </CardTitle>
+                  <CardDescription>
+                    Key performance indicators and recommendations
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    <div className="p-3 bg-blue-50 border-l-4 border-blue-600 rounded-lg shadow-sm">
+                      <p className="text-sm font-semibold text-slate-900">
+                        ✓ Health Module Leading
+                      </p>
+                      <p className="text-xs text-gray-600 mt-1">
+                        Health programs show highest engagement with{" "}
+                        {moduleStats.health.totalCases} total cases
+                      </p>
+                    </div>
+                    <div className="p-3 bg-green-50 border-l-4 border-green-600 rounded-lg shadow-sm">
+                      <p className="text-sm font-semibold text-slate-900">
+                        ✓ Case Completion Rate
+                      </p>
+                      <p className="text-xs text-gray-600 mt-1">
+                        {Math.round(
+                          (overviewStats.completedThisMonth /
+                            overviewStats.totalBeneficiaries) *
+                            100 || 0
+                        )}
+                        % of cases completed this period
+                      </p>
+                    </div>
+                    <div className="p-3 bg-violet-50 border-l-4 border-violet-600 rounded-lg shadow-sm">
+                      <p className="text-sm font-semibold text-slate-900">
+                        → Focus Area: Education
+                      </p>
+                      <p className="text-xs text-gray-600 mt-1">
+                        Education module requires attention for growth -
+                        currently {moduleStats.education.totalStudents}{" "}
+                        beneficiaries
+                      </p>
+                    </div>
+                    <div className="p-3 bg-amber-50 border-l-4 border-amber-600 rounded-lg shadow-sm">
+                      <p className="text-sm font-semibold text-slate-900">
+                        ! Urgent Cases
+                      </p>
+                      <p className="text-xs text-gray-600 mt-1">
+                        {overviewStats.urgentCases} urgent cases require
+                        immediate attention
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Stats Summary Card */}
+              <Card className="shadow-md hover:shadow-lg transition-shadow duration-300">
+                <CardHeader>
+                  <CardTitle className="text-base">Module Summary</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="text-center pb-4 border-b">
+                    <p className="text-3xl font-bold text-gray-900">
+                      {moduleStats.health.totalCases +
+                        moduleStats.education.totalStudents +
+                        moduleStats.socialJustice.totalCases}
+                    </p>
+                    <p className="text-sm text-gray-600">Total Beneficiaries</p>
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 mb-2">
+                      <Heart className="h-4 w-4 text-red-500" />
+                      <p className="text-sm font-medium">Health</p>
+                      <span className="ml-auto font-bold">
+                        {moduleStats.health.totalCases}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 mb-2">
+                      <GraduationCap className="h-4 w-4 text-blue-500" />
+                      <p className="text-sm font-medium">Education</p>
+                      <span className="ml-auto font-bold">
+                        {moduleStats.education.totalStudents}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Scale className="h-4 w-4 text-purple-500" />
+                      <p className="text-sm font-medium">Social Justice</p>
+                      <span className="ml-auto font-bold">
+                        {moduleStats.socialJustice.totalCases}
+                      </span>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
             </div>
 
             {/* Recent Activities */}
-            <Card>
+            <Card className="shadow-md hover:shadow-lg transition-shadow duration-300">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <Activity className="h-5 w-5" />
                   Recent Activities
                 </CardTitle>
                 <CardDescription>
-                  Latest activities across all modules
+                  Latest updates across all modules
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
+                <div className="space-y-3">
                   {recentActivities.length > 0 ? (
-                    recentActivities.map((activity) => (
+                    recentActivities.slice(0, 8).map((activity) => (
                       <div
                         key={activity._id}
-                        className="flex items-start space-x-4 p-4 bg-gray-50 rounded-lg"
+                        className="flex items-start space-x-3 p-3 hover:bg-gray-50 rounded-lg transition-colors duration-200 hover:shadow-sm"
                       >
-                        <div className="p-2 bg-blue-100 rounded-full">
-                          <FileText className="h-4 w-4 text-blue-600" />
+                        <div
+                          className={`p-2 rounded-full ${
+                            activity.type?.includes("health")
+                              ? "bg-red-100"
+                              : activity.type?.includes("education")
+                              ? "bg-blue-100"
+                              : "bg-purple-100"
+                          }`}
+                        >
+                          <FileText
+                            className={`h-4 w-4 ${
+                              activity.type?.includes("health")
+                                ? "text-red-600"
+                                : activity.type?.includes("education")
+                                ? "text-blue-600"
+                                : "text-purple-600"
+                            }`}
+                          />
                         </div>
-                        <div className="flex-1">
+                        <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-gray-900">
                             {activity.description}
                           </p>
-                          <div className="flex items-center space-x-4 mt-1">
-                            <span className="text-xs text-gray-500">
+                          <div className="flex items-center space-x-3 mt-1 text-xs text-gray-500">
+                            <span>
                               {new Date(
                                 activity.timestamp
                               ).toLocaleDateString()}
                             </span>
-                            <span className="text-xs text-gray-500">
-                              by {activity.user}
-                            </span>
-                            <Badge variant="outline" className="text-xs">
-                              {activity.type.replace("_", " ").toUpperCase()}
-                            </Badge>
+                            <span>by {activity.user}</span>
+                            <StatusBadge
+                              status="active"
+                              label={activity.type
+                                ?.replace("_", " ")
+                                .toUpperCase()}
+                            />
                           </div>
                         </div>
                       </div>
@@ -1076,6 +1248,9 @@ const Dashboard = () => {
                 </div>
               </CardContent>
             </Card>
+
+            {/* Footer Spacer */}
+            <div className="h-4" />
           </div>
         </div>
       </div>

@@ -15,6 +15,8 @@ import Workshops from "./pages/Workshops";
 import Reports from "./pages/Reports";
 import Form from "./pages/Form";
 import StudyCenters from "./pages/StudyCenters";
+import Teachers from "./pages/Teachers";
+import GroupLeaders from "./pages/GroupLeaders";
 import SCStudents from "./pages/SCStudents";
 import Dropouts from "./pages/Dropouts";
 import Schools from "./pages/Schools";
@@ -95,6 +97,22 @@ function App() {
             element={
               <ProtectedRoute>
                 <StudyCenters />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/education/teachers"
+            element={
+              <ProtectedRoute>
+                <Teachers />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/education/group-leaders"
+            element={
+              <ProtectedRoute>
+                <GroupLeaders />
               </ProtectedRoute>
             }
           />
