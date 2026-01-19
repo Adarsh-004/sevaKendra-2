@@ -652,10 +652,26 @@ const Dashboard = () => {
   // Status Badge Component
   const StatusBadge = ({ status, label }) => {
     const statusConfig = {
-      active: { bg: "bg-green-100", text: "text-green-700", icon: "✓" },
-      pending: { bg: "bg-yellow-100", text: "text-yellow-700", icon: "⏱" },
-      completed: { bg: "bg-blue-100", text: "text-blue-700", icon: "✓" },
-      urgent: { bg: "bg-red-100", text: "text-red-700", icon: "!" },
+      active: {
+        bg: "bg-green-100 dark:bg-green-900",
+        text: "text-green-700 dark:text-green-200",
+        icon: "✓",
+      },
+      pending: {
+        bg: "bg-yellow-100 dark:bg-yellow-900",
+        text: "text-yellow-700 dark:text-yellow-200",
+        icon: "⏱",
+      },
+      completed: {
+        bg: "bg-blue-100 dark:bg-blue-900",
+        text: "text-blue-700 dark:text-blue-200",
+        icon: "✓",
+      },
+      urgent: {
+        bg: "bg-red-100 dark:bg-red-900",
+        text: "text-red-700 dark:text-red-200",
+        icon: "!",
+      },
     };
     const config = statusConfig[status] || statusConfig.active;
     return (
@@ -681,7 +697,7 @@ const Dashboard = () => {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b bg-gray-50">
+              <tr className="border-b bg-gray-50 dark:bg-slate-800 dark:border-slate-700">
                 <th className="text-left py-3 px-4 font-semibold">Program</th>
                 <th className="text-center py-3 px-4 font-semibold">Target</th>
                 <th className="text-center py-3 px-4 font-semibold">
@@ -700,7 +716,10 @@ const Dashboard = () => {
                 );
                 const isComplete = percentage >= 100;
                 return (
-                  <tr key={row.category} className="border-b hover:bg-gray-50">
+                  <tr
+                    key={row.category}
+                    className="border-b dark:border-slate-700 hover:bg-gray-50 dark:hover:bg-slate-800"
+                  >
                     <td className="py-3 px-4 font-medium">{row.category}</td>
                     <td className="text-center py-3 px-4">{row.target}</td>
                     <td className="text-center py-3 px-4 font-semibold">
@@ -708,7 +727,7 @@ const Dashboard = () => {
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-2">
-                        <div className="w-24 bg-gray-200 rounded-full h-2">
+                        <div className="w-24 bg-gray-200 dark:bg-slate-700 rounded-full h-2">
                           <div
                             className={`h-2 rounded-full ${
                               isComplete ? "bg-green-500" : "bg-blue-500"
@@ -716,7 +735,7 @@ const Dashboard = () => {
                             style={{ width: `${Math.min(percentage, 100)}%` }}
                           />
                         </div>
-                        <span className="text-xs font-semibold w-8">
+                        <span className="text-xs font-semibold w-8 dark:text-slate-200">
                           {percentage}%
                         </span>
                       </div>
@@ -744,7 +763,7 @@ const Dashboard = () => {
   );
 
   return (
-    <div className="flex h-screen bg-gray-50">
+    <div className="flex h-screen bg-background">
       {/* Sidebar */}
       <Sidebar
         sidebarOpen={sidebarOpen}
@@ -755,7 +774,7 @@ const Dashboard = () => {
       {/* Main Content */}
       <div className="flex-1 flex flex-col overflow-hidden lg:ml-0">
         {/* Mobile Header */}
-        <div className="lg:hidden bg-white shadow-sm p-4 flex items-center justify-between">
+        <div className="lg:hidden bg-card shadow-sm p-4 flex items-center justify-between">
           <div className="flex items-center">
             <Button
               variant="ghost"
@@ -1094,44 +1113,44 @@ const Dashboard = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">
-                    <div className="p-3 bg-blue-50 border-l-4 border-blue-600 rounded-lg shadow-sm">
-                      <p className="text-sm font-semibold text-slate-900">
+                    <div className="p-3 bg-blue-50 dark:bg-slate-800 border-l-4 border-blue-600 dark:border-blue-400 rounded-lg shadow-sm">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-200">
                         ✓ Health Module Leading
                       </p>
-                      <p className="text-xs text-gray-600 mt-1">
+                      <p className="text-xs text-gray-600 dark:text-slate-400 mt-1">
                         Health programs show highest engagement with{" "}
-                        {moduleStats.health.totalCases} total cases
+                        {moduleStats.health.totalCases || 0} total cases
                       </p>
                     </div>
-                    <div className="p-3 bg-green-50 border-l-4 border-green-600 rounded-lg shadow-sm">
-                      <p className="text-sm font-semibold text-slate-900">
+                    <div className="p-3 bg-green-50 dark:bg-slate-800 border-l-4 border-green-600 dark:border-green-400 rounded-lg shadow-sm">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-200">
                         ✓ Case Completion Rate
                       </p>
-                      <p className="text-xs text-gray-600 mt-1">
+                      <p className="text-xs text-gray-600 dark:text-slate-400 mt-1">
                         {Math.round(
-                          (overviewStats.completedThisMonth /
-                            overviewStats.totalBeneficiaries) *
-                            100 || 0
+                          ((overviewStats.completedThisMonth || 0) /
+                            (overviewStats.totalBeneficiaries || 1)) *
+                            100
                         )}
                         % of cases completed this period
                       </p>
                     </div>
-                    <div className="p-3 bg-violet-50 border-l-4 border-violet-600 rounded-lg shadow-sm">
-                      <p className="text-sm font-semibold text-slate-900">
+                    <div className="p-3 bg-violet-50 dark:bg-slate-800 border-l-4 border-violet-600 dark:border-violet-400 rounded-lg shadow-sm">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-200">
                         → Focus Area: Education
                       </p>
-                      <p className="text-xs text-gray-600 mt-1">
+                      <p className="text-xs text-gray-600 dark:text-slate-400 mt-1">
                         Education module requires attention for growth -
-                        currently {moduleStats.education.totalStudents}{" "}
+                        currently {moduleStats.education.totalStudents || 0}{" "}
                         beneficiaries
                       </p>
                     </div>
-                    <div className="p-3 bg-amber-50 border-l-4 border-amber-600 rounded-lg shadow-sm">
-                      <p className="text-sm font-semibold text-slate-900">
+                    <div className="p-3 bg-amber-700 dark:bg-amber-900 border-l-4 border-amber-800 dark:border-amber-600 rounded-lg shadow-sm">
+                      <p className="text-sm font-semibold text-white">
                         ! Urgent Cases
                       </p>
-                      <p className="text-xs text-gray-600 mt-1">
-                        {overviewStats.urgentCases} urgent cases require
+                      <p className="text-xs text-amber-100 mt-1">
+                        {overviewStats.urgentCases || 0} urgent cases require
                         immediate attention
                       </p>
                     </div>
@@ -1197,32 +1216,32 @@ const Dashboard = () => {
                     recentActivities.slice(0, 8).map((activity) => (
                       <div
                         key={activity._id}
-                        className="flex items-start space-x-3 p-3 hover:bg-gray-50 rounded-lg transition-colors duration-200 hover:shadow-sm"
+                        className="flex items-start space-x-3 p-3 rounded-lg transition-colors duration-200 hover:shadow-sm hover:bg-gray-50 dark:hover:bg-slate-800"
                       >
                         <div
                           className={`p-2 rounded-full ${
                             activity.type?.includes("health")
-                              ? "bg-red-100"
+                              ? "bg-red-100 dark:bg-red-900"
                               : activity.type?.includes("education")
-                              ? "bg-blue-100"
-                              : "bg-purple-100"
+                              ? "bg-blue-100 dark:bg-blue-900"
+                              : "bg-purple-100 dark:bg-purple-900"
                           }`}
                         >
                           <FileText
                             className={`h-4 w-4 ${
                               activity.type?.includes("health")
-                                ? "text-red-600"
+                                ? "text-red-600 dark:text-red-300"
                                 : activity.type?.includes("education")
-                                ? "text-blue-600"
-                                : "text-purple-600"
+                                ? "text-blue-600 dark:text-blue-300"
+                                : "text-purple-600 dark:text-purple-300"
                             }`}
                           />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-gray-900">
+                          <p className="text-sm font-medium text-gray-900 dark:text-slate-200">
                             {activity.description}
                           </p>
-                          <div className="flex items-center space-x-3 mt-1 text-xs text-gray-500">
+                          <div className="flex items-center space-x-3 mt-1 text-xs text-gray-500 dark:text-slate-400">
                             <span>
                               {new Date(
                                 activity.timestamp

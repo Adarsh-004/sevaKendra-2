@@ -33,6 +33,8 @@ import {
 } from "recharts";
 import Sidebar from "../components/Sidebar";
 import { Button } from "../components/ui/button";
+import { jsPDF } from "jspdf";
+import "jspdf-autotable";
 import {
   Card,
   CardContent,
@@ -393,187 +395,140 @@ const ModuleReports = () => {
     }
   };
 
-  const handleExportPDF = () => {
+  const handleExportPDF = async () => {
     if (!reportData) {
       toast.error("Please generate a report first");
       return;
     }
 
     try {
-      // Generate comprehensive report content
+      const doc = new jsPDF({ unit: "mm", format: "a4" });
+      const pageWidth = doc.internal.pageSize.getWidth();
+      let y = 12;
+
+      // Embed logo if available
+      try {
+        const logoResp = await fetch("/sevakendra-logo.png");
+        if (logoResp.ok) {
+          const blob = await logoResp.blob();
+          const reader = new FileReader();
+          const logoDataUrl = await new Promise((resolve, reject) => {
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+          });
+          const imgProps = doc.getImageProperties(logoDataUrl);
+          const logoW = 30; // mm
+          const logoH = (imgProps.height * logoW) / imgProps.width;
+          doc.addImage(logoDataUrl, "PNG", 14, y, logoW, logoH);
+          // title to the right of logo
+          y += logoH / 2;
+        }
+      } catch (err) {
+        // ignore logo errors
+      }
+
       const categoryLabel = getCategoryLabel(category);
-      const moduleLabel = module.charAt(0).toUpperCase() + module.slice(1);
-      const timestamp = new Date().toLocaleString();
+      const moduleLabel = module
+        ? module.charAt(0).toUpperCase() + module.slice(1)
+        : "Module";
 
-      let content = `${"=".repeat(80)}\n`;
-      content += `                    ${moduleLabel.toUpperCase()} MODULE REPORT\n`;
-      content += `                       ${categoryLabel.toUpperCase()}\n`;
-      content += `${"=".repeat(80)}\n\n`;
+      // Title
+      doc.setFontSize(16);
+      doc.text(`${moduleLabel} - ${categoryLabel} Report`, pageWidth / 2, y, {
+        align: "center",
+      });
+      y += 8;
 
-      content += `Report Generated: ${timestamp}\n`;
-      content += `Reporting Period: ${new Date(
-        startDate
-      ).toLocaleDateString()} - ${new Date(endDate).toLocaleDateString()}\n`;
-      content += `Report Type: Comprehensive Analysis\n\n`;
-
-      content += `${"-".repeat(80)}\n`;
-      content += `EXECUTIVE SUMMARY\n`;
-      content += `${"-".repeat(80)}\n\n`;
-
-      content += `Total Records Processed:     ${(
-        reportData.summary?.totalRecords || 0
-      )
-        .toString()
-        .padStart(10)}\n`;
-      content += `Active Records:              ${(
-        reportData.summary?.active || 0
-      )
-        .toString()
-        .padStart(10)}\n`;
-      content += `Pending Records:             ${(
-        reportData.summary?.pending || 0
-      )
-        .toString()
-        .padStart(10)}\n`;
-      content += `Completed Records:           ${(
-        reportData.summary?.completed || 0
-      )
-        .toString()
-        .padStart(10)}\n`;
-      content += `Overall Completion Rate:     ${(
-        reportData.summary?.completionRate || 0
-      )
-        .toString()
-        .padStart(9)}%\n\n`;
-
-      // Add performance metrics
-      const activeRate = reportData.summary?.totalRecords
-        ? (
-            (reportData.summary.active / reportData.summary.totalRecords) *
-            100
-          ).toFixed(1)
-        : 0;
-      const pendingRate = reportData.summary?.totalRecords
-        ? (
-            (reportData.summary.pending / reportData.summary.totalRecords) *
-            100
-          ).toFixed(1)
-        : 0;
-
-      content += `Performance Metrics:\n`;
-      content += `  - Active Rate:    ${activeRate}%\n`;
-      content += `  - Pending Rate:   ${pendingRate}%\n`;
-      content += `  - Status:         ${
-        reportData.summary?.completionRate >= 75
-          ? "Excellent"
-          : reportData.summary?.completionRate >= 50
-          ? "Good"
-          : "Needs Attention"
-      }\n\n`;
-
-      content += `${"-".repeat(80)}\n`;
-      content += `DETAILED RECORDS ANALYSIS\n`;
-      content += `${"-".repeat(80)}\n\n`;
-
-      if (reportData.records && reportData.records.length > 0) {
-        reportData.records.forEach((record, index) => {
-          content += `[${(index + 1).toString().padStart(3, "0")}] `;
-          const name =
-            record.centreName ||
-            record.name ||
-            record.studentName ||
-            record.firstName ||
-            record.schoolName ||
-            record.patientName ||
-            record.campName ||
-            (record.firstName && record.lastName
-              ? `${record.firstName} ${record.lastName}`
-              : "N/A");
-          content += `${name}\n`;
-          content += `      Status: ${(record.status || "N/A")
-            .toUpperCase()
-            .padEnd(15)}`;
-          if (record.wardNo)
-            content += `Ward: ${record.wardNo.toString().padEnd(10)}`;
-          if (record.habitation) content += `Habitation: ${record.habitation}`;
-          content += `\n`;
-          if (record.date || record.createdAt) {
-            content += `      Date: ${new Date(
-              record.date || record.createdAt
-            ).toLocaleDateString()}\n`;
-          }
-          if (record.class) content += `      Class: ${record.class}\n`;
-          if (record.treatmentStatus)
-            content += `      Treatment: ${record.treatmentStatus}\n`;
-          content += `\n`;
-        });
-      } else {
-        content += `No records found for the specified criteria.\n\n`;
+      doc.setFontSize(10);
+      doc.text(`Generated: ${new Date().toLocaleString()}`, 14, y);
+      y += 6;
+      if (startDate || endDate) {
+        doc.text(`Period: ${startDate || "N/A"} - ${endDate || "N/A"}`, 14, y);
+        y += 8;
       }
 
-      content += `${"-".repeat(80)}\n`;
-      content += `TREND ANALYSIS\n`;
-      content += `${"-".repeat(80)}\n\n`;
+      // Summary
+      doc.setFontSize(11);
+      doc.text("Executive Summary", 14, y);
+      y += 6;
+      const sum = reportData.summary || {};
+      const summaryLines = [
+        [`Total Records`, sum.totalRecords || 0],
+        [`Active`, sum.active || 0],
+        [`Pending`, sum.pending || 0],
+        [`Completed`, sum.completed || 0],
+        [`Completion Rate`, `${sum.completionRate || 0}%`],
+      ];
+      doc.setFontSize(10);
+      summaryLines.forEach((line) => {
+        doc.text(`${line[0]}: ${line[1]}`, 14, y);
+        y += 6;
+      });
+      y += 4;
 
-      if (chartData && chartData.datasets && chartData.datasets[0]) {
-        const monthlyData = chartData.datasets[0].data;
-        const months = chartData.labels;
-        content += `Monthly Distribution:\n\n`;
-        months.forEach((month, idx) => {
-          const count = monthlyData[idx] || 0;
-          const bar = "█".repeat(Math.min(count, 50));
-          content += `  ${month}: ${bar} ${count}\n`;
-        });
+      // Table of records using autoTable
+      const head = [
+        [
+          "#",
+          "Name",
+          "Status",
+          "Date",
+          "Ward",
+          "Habitation",
+          "Class",
+          "Treatment",
+        ],
+      ];
+      const body = (reportData.records || []).map((record, idx) => {
+        const name =
+          record.centreName ||
+          record.name ||
+          record.studentName ||
+          (record.firstName && record.lastName
+            ? `${record.firstName} ${record.lastName}`
+            : record.firstName ||
+              record.schoolName ||
+              record.patientName ||
+              record.campName ||
+              "N/A");
+        const date =
+          record.date || record.createdAt
+            ? new Date(record.date || record.createdAt).toLocaleDateString()
+            : "N/A";
+        return [
+          idx + 1,
+          name,
+          record.status || "N/A",
+          date,
+          record.wardNo || "",
+          record.habitation || "",
+          record.class || "",
+          record.treatmentStatus || "",
+        ];
+      });
 
-        const total = monthlyData.reduce((a, b) => a + b, 0);
-        const avg = total > 0 ? (total / months.length).toFixed(1) : 0;
-        const max = Math.max(...monthlyData);
-        const maxMonth = months[monthlyData.indexOf(max)];
+      doc.autoTable({
+        head,
+        body,
+        startY: y,
+        theme: "striped",
+        headStyles: { fillColor: [41, 98, 255], textColor: 255 },
+        styles: { fontSize: 9, cellPadding: 3 },
+        columnStyles: { 0: { cellWidth: 10 } },
+        didDrawPage: (data) => {
+          // header/footer could be added here if needed
+        },
+      });
 
-        content += `\n`;
-        content += `  Total Across Period: ${total}\n`;
-        content += `  Monthly Average:     ${avg}\n`;
-        content += `  Peak Month:          ${maxMonth} (${max} records)\n`;
-      }
-
-      content += `\n${"-".repeat(80)}\n`;
-      content += `RECOMMENDATIONS\n`;
-      content += `${"-".repeat(80)}\n\n`;
-
-      if (reportData.summary?.completionRate < 50) {
-        content += `  • PRIORITY: Focus on completing pending items to improve completion rate\n`;
-        content += `  • Consider allocating additional resources to address backlog\n`;
-      } else if (reportData.summary?.completionRate < 75) {
-        content += `  • Continue monitoring pending items for timely completion\n`;
-        content += `  • Maintain current resource allocation\n`;
-      } else {
-        content += `  • Excellent performance - maintain current standards\n`;
-        content += `  • Document best practices for knowledge sharing\n`;
-      }
-
-      if (reportData.summary?.pending > reportData.summary?.active * 0.5) {
-        content += `  • High pending rate detected - review workflow efficiency\n`;
-      }
-
-      content += `\n${"=".repeat(80)}\n`;
-      content += `END OF REPORT\n`;
-      content += `${"=".repeat(80)}\n`;
-
-      // Create and download file
-      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `${moduleLabel}_${categoryLabel}_Report_${startDate}_to_${endDate}.txt`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
-
-      toast.success("Professional report exported successfully!");
+      const fileName = `${moduleLabel}_${categoryLabel}_Report_${
+        startDate || "start"
+      }_to_${endDate || "end"}.pdf`;
+      doc.save(fileName);
+      toast.success(`PDF generated: ${fileName}`);
     } catch (error) {
-      console.error("Error exporting report:", error);
-      toast.error(error.message || "Failed to export report");
+      console.error("Error generating PDF:", error);
+      toast.error("Failed to generate PDF");
     }
   };
 
@@ -1373,16 +1328,16 @@ const ModuleReports = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 lg:flex">
+    <div className="min-h-screen bg-background from-blue-50 via-white to-purple-50 lg:flex dark:bg-background">
       <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
 
       <div className="flex-1 lg:ml-0">
         {/* Mobile Header with Menu */}
-        <div className="lg:hidden fixed top-0 left-0 right-0 z-40 bg-white shadow-md border-b">
+        <div className="lg:hidden fixed top-0 left-0 right-0 z-40 bg-white shadow-md border-b dark:bg-card dark:border-slate-700">
           <div className="flex items-center justify-between px-4 py-3">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="p-2 rounded-md hover:bg-gray-100"
+              className="p-2 rounded-md hover:bg-gray-100 dark:hover:bg-slate-800"
             >
               <Menu className="w-6 h-6 text-gray-700" />
             </button>
@@ -1412,7 +1367,7 @@ const ModuleReports = () => {
               <Button
                 variant="outline"
                 onClick={handleReset}
-                className="flex items-center gap-2 border-2 hover:bg-gray-50 transition-all"
+                className="flex items-center gap-2 border-2 hover:bg-gray-50 dark:hover:bg-slate-800 transition-all"
               >
                 <RefreshCw className="w-4 h-4" />
                 Reset All
@@ -1559,7 +1514,7 @@ const ModuleReports = () => {
           </Card>
 
           {/* Report Results */}
-          <div className="space-y-6">
+          <div id="module-report-content" className="space-y-6">
             {reportData && reportData.summary && (
               <>
                 {/* Summary Cards */}
@@ -1639,8 +1594,8 @@ const ModuleReports = () => {
 
                 {/* Data Table */}
                 <Card className="border-0 shadow-lg">
-                  <CardHeader className="bg-gradient-to-r from-gray-50 to-gray-100 border-b">
-                    <CardTitle className="flex items-center gap-2 text-gray-900">
+                  <CardHeader className="bg-gradient-to-r from-gray-50 to-gray-100 border-b dark:bg-slate-800 dark:border-slate-700">
+                    <CardTitle className="flex items-center gap-2 text-gray-900 dark:text-slate-200">
                       <FileText className="w-5 h-5 text-blue-600" />
                       Detailed Report Data
                     </CardTitle>
@@ -1649,26 +1604,26 @@ const ModuleReports = () => {
                     <div className="overflow-x-auto">
                       <Table>
                         <TableHeader>
-                          <TableRow className="bg-gray-100 hover:bg-gray-100">
-                            <TableHead className="font-semibold text-gray-700">
+                          <TableRow className="bg-gray-100 hover:bg-gray-100 dark:bg-slate-800 dark:hover:bg-slate-800">
+                            <TableHead className="font-semibold text-gray-700 dark:text-slate-200">
                               #
                             </TableHead>
-                            <TableHead className="font-semibold text-gray-700">
+                            <TableHead className="font-semibold text-gray-700 dark:text-slate-200">
                               Name
                             </TableHead>
-                            <TableHead className="font-semibold text-gray-700">
+                            <TableHead className="font-semibold text-gray-700 dark:text-slate-200">
                               Module
                             </TableHead>
-                            <TableHead className="font-semibold text-gray-700">
+                            <TableHead className="font-semibold text-gray-700 dark:text-slate-200">
                               Category
                             </TableHead>
-                            <TableHead className="font-semibold text-gray-700">
+                            <TableHead className="font-semibold text-gray-700 dark:text-slate-200">
                               Status
                             </TableHead>
-                            <TableHead className="font-semibold text-gray-700">
+                            <TableHead className="font-semibold text-gray-700 dark:text-slate-200">
                               Date
                             </TableHead>
-                            <TableHead className="font-semibold text-gray-700">
+                            <TableHead className="font-semibold text-gray-700 dark:text-slate-200">
                               Details
                             </TableHead>
                           </TableRow>
@@ -1709,12 +1664,12 @@ const ModuleReports = () => {
                                   <Badge
                                     className={
                                       record.status === "active"
-                                        ? "bg-green-100 text-green-800"
+                                        ? "bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200"
                                         : record.status === "pending"
-                                        ? "bg-yellow-100 text-yellow-800"
+                                        ? "bg-yellow-100 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200"
                                         : record.status === "completed"
-                                        ? "bg-blue-100 text-blue-800"
-                                        : "bg-gray-100 text-gray-800"
+                                        ? "bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200"
+                                        : "bg-gray-100 dark:bg-slate-700 text-gray-800 dark:text-slate-200"
                                     }
                                   >
                                     {record.status || "N/A"}

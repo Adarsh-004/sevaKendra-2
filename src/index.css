@@ -60,11 +60,16 @@
 
 /* Custom health organization styles */
 .health-gradient {
-  background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--secondary)) 100%);
+  background: linear-gradient(
+    135deg,
+    hsl(var(--primary)) 0%,
+    hsl(var(--secondary)) 100%
+  );
 }
 
 .health-card-shadow {
-  box-shadow: 0 10px 25px -5px rgba(27, 60, 83, 0.1), 0 10px 10px -5px rgba(27, 60, 83, 0.04);
+  box-shadow: 0 10px 25px -5px rgba(27, 60, 83, 0.1),
+    0 10px 10px -5px rgba(27, 60, 83, 0.04);
 }
 
 .health-input-focus:focus {
@@ -87,19 +92,19 @@
 
 /* Color palette utilities for consistent theming */
 .bg-primary-gradient {
-  background: linear-gradient(135deg, #1B3C53 0%, #234C6A 100%);
+  background: linear-gradient(135deg, #1b3c53 0%, #234c6a 100%);
 }
 
 .bg-health-gradient {
-  background: linear-gradient(135deg, #DC2626 0%, #B91C1C 100%);
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
 }
 
 .bg-education-gradient {
-  background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
 }
 
 .bg-social-gradient {
-  background: linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%);
+  background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);
 }
 
 /* Hover states for interactive elements */
@@ -109,4 +114,36 @@
 
 .button-hover {
   @apply transition-all duration-200 hover:shadow-md hover:scale-105 active:scale-95;
-} 
+}
+
+/* Theme-aware mappings for common Tailwind text color utilities
+   These map frequently-used text-gray classes to the color variables
+   so components using those utilities will respect dark mode. */
+.text-gray-900,
+.text-gray-800,
+.text-gray-700 {
+  color: hsl(var(--foreground));
+}
+
+.text-gray-600,
+.text-gray-500 {
+  color: hsl(var(--muted-foreground));
+}
+
+.text-gray-400,
+.text-gray-300 {
+  color: hsl(var(--muted-foreground));
+}
+
+.text-gray-200,
+.text-gray-100 {
+  color: hsl(var(--muted-foreground));
+}
+
+/* Ensure headings and strong text that still use dark utilities inherit readable color */
+.text-black {
+  color: hsl(var(--foreground));
+}
+.text-white {
+  color: hsl(var(--primary-foreground));
+}

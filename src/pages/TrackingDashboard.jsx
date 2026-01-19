@@ -495,12 +495,12 @@ const TrackingDashboard = () => {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50">
+    <div className="flex h-screen overflow-hidden bg-background">
       <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
 
       <div className="flex-1 flex flex-col overflow-hidden">
         {/* Top bar */}
-        <div className="bg-white shadow-md z-10 lg:hidden border-b border-slate-200">
+        <div className="bg-card shadow-md z-10 lg:hidden border-b border-slate-200 dark:border-slate-700">
           <div className="px-4 py-3">
             <Button
               variant="ghost"
@@ -664,10 +664,10 @@ const TrackingDashboard = () => {
               {loading ? (
                 <div className="text-center py-8">Loading...</div>
               ) : filteredRecords.length === 0 ? (
-                <div className="text-center py-12 text-gray-500">
+                <div className="text-center py-12 text-gray-500 dark:text-slate-400">
                   <div className="space-y-4">
                     <div className="text-6xl">📋</div>
-                    <h3 className="text-lg font-semibold text-gray-700">
+                    <h3 className="text-lg font-semibold text-gray-700 dark:text-slate-200">
                       No Follow-up Records Yet
                     </h3>
                     <p className="text-sm max-w-md mx-auto">
@@ -675,7 +675,7 @@ const TrackingDashboard = () => {
                       records (Adolescents, Elderly, Schools, etc.). A monthly
                       follow-up will be scheduled for the next month.
                     </p>
-                    <p className="text-xs text-gray-400 mt-2">
+                    <p className="text-xs text-gray-400 dark:text-slate-400 mt-2">
                       Try adding a new record in any module to see automatic
                       tracking in action!
                     </p>
@@ -698,12 +698,16 @@ const TrackingDashboard = () => {
                     {filteredRecords.map((record) => (
                       <TableRow
                         key={record._id}
-                        className={isOverdue(record) ? "bg-red-50" : ""}
+                        className={`transition-colors duration-150 ${
+                          isOverdue(record)
+                            ? "bg-red-50 dark:bg-red-900"
+                            : "hover:bg-gray-50 dark:hover:bg-slate-800"
+                        }`}
                       >
                         <TableCell>
                           <div>
                             <div className="font-medium">{record.title}</div>
-                            <div className="text-sm text-gray-500">
+                            <div className="text-sm text-gray-500 dark:text-slate-400">
                               {record.recordType} - {record.recordName}
                             </div>
                             {isOverdue(record) && (

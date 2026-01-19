@@ -210,8 +210,7 @@ const Entitlements = () => {
     const { entitlementType, ...rest } = formData;
     const normalizedSchemes = {
       ...(rest.schemes || {}),
-      eligibleSchemes:
-        entitlementType || rest.schemes?.eligibleSchemes || "",
+      eligibleSchemes: entitlementType || rest.schemes?.eligibleSchemes || "",
     };
 
     return {
@@ -344,7 +343,7 @@ const Entitlements = () => {
     "N/A";
 
   return (
-    <div className="flex h-screen bg-gray-100">
+    <div className="flex h-screen bg-background">
       {/* Sidebar */}
       <Sidebar
         sidebarOpen={sidebarOpen}

@@ -301,7 +301,7 @@ const Dropouts = () => {
   };
 
   return (
-    <div className="flex h-screen bg-gray-100">
+    <div className="flex h-screen bg-background">
       {/* Sidebar */}
       <Sidebar
         sidebarOpen={sidebarOpen}
@@ -312,7 +312,7 @@ const Dropouts = () => {
       {/* Main Content */}
       <div className="flex-1 flex flex-col overflow-hidden lg:ml-0">
         {/* Mobile Header */}
-        <div className="lg:hidden bg-white shadow-md p-4 flex items-center border-b border-slate-200">
+        <div className="lg:hidden bg-card shadow-md p-4 flex items-center border-b border-slate-200 dark:border-slate-700">
           <Button
             variant="ghost"
             size="sm"
@@ -330,8 +330,12 @@ const Dropouts = () => {
             {/* Header */}
             <div className="flex justify-between items-center">
               <div>
-                <h1 className="text-3xl font-bold text-slate-900">Dropouts</h1>
-                <p className="text-slate-600">Manage dropout records</p>
+                <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-200">
+                  Dropouts
+                </h1>
+                <p className="text-slate-600 dark:text-slate-400">
+                  Manage dropout records
+                </p>
               </div>
               <Button onClick={() => setIsCreateModalOpen(true)}>
                 <Plus className="h-4 w-4 mr-2" />
@@ -341,7 +345,7 @@ const Dropouts = () => {
 
             {/* Search and Filters */}
             <Card className="shadow-md hover:shadow-lg transition-shadow duration-300">
-              <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white">
+              <CardHeader className="border-b border-slate-100 bg-background from-slate-50 to-white dark:bg-slate-800 dark:border-slate-700">
                 <CardTitle className="flex items-center gap-2">
                   <Filter className="h-5 w-5" />
                   Search & Filters
@@ -350,7 +354,7 @@ const Dropouts = () => {
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div className="relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400 dark:text-slate-400" />
                     <Input
                       placeholder="Search dropouts..."
                       value={searchTerm}
@@ -364,7 +368,7 @@ const Dropouts = () => {
 
             {/* Dropouts Table */}
             <Card className="shadow-md">
-              <CardHeader className="border-b border-slate-100 bg-gradient-to-r from-slate-50 to-white">
+              <CardHeader className="border-b border-slate-100 bg-background">
                 <CardTitle>Dropouts ({pagination.total})</CardTitle>
                 <CardDescription>
                   Manage and track all dropout records
@@ -390,7 +394,10 @@ const Dropouts = () => {
                     </TableHeader>
                     <TableBody>
                       {dropouts.map((dropout) => (
-                        <TableRow key={dropout._id}>
+                        <TableRow
+                          key={dropout._id}
+                          className="hover:bg-gray-50 dark:hover:bg-slate-800"
+                        >
                           <TableCell className="font-medium">
                             {dropout.householdCode}
                           </TableCell>
@@ -467,7 +474,7 @@ const Dropouts = () => {
 
                 {/* Pagination */}
                 <div className="flex items-center justify-between space-x-2 py-4">
-                  <div className="text-sm text-gray-700">
+                  <div className="text-sm text-gray-700 dark:text-slate-400">
                     Showing {(pagination.page - 1) * pagination.limit + 1} to{" "}
                     {Math.min(
                       pagination.page * pagination.limit,
@@ -524,15 +531,15 @@ const Dropouts = () => {
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4">
                   {/* Student Selection Section */}
-                  <div className="bg-blue-50 p-4 rounded-lg border border-blue-200 space-y-3">
+                  <div className="bg-blue-50 p-4 rounded-lg border border-blue-200 space-y-3 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200">
                     <div>
                       <Label
                         htmlFor="selectStudent"
-                        className="font-semibold text-blue-900"
+                        className="font-semibold text-blue-900 dark:text-blue-200"
                       >
                         Select from SC Students (Optional)
                       </Label>
-                      <p className="text-sm text-blue-800 mb-2">
+                      <p className="text-sm text-blue-800 mb-2 dark:text-blue-200">
                         Choose a student to auto-populate the form, or leave
                         empty to enter manually.
                       </p>
@@ -866,15 +873,15 @@ const Dropouts = () => {
                 </DialogHeader>
                 <form onSubmit={handleSubmit} className="space-y-4">
                   {/* Student Selection Section */}
-                  <div className="bg-blue-50 p-4 rounded-lg border border-blue-200 space-y-3">
+                  <div className="bg-blue-50 p-4 rounded-lg border border-blue-200 space-y-3 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200">
                     <div>
                       <Label
                         htmlFor="editSelectStudent"
-                        className="font-semibold text-blue-900"
+                        className="font-semibold text-blue-900 dark:text-blue-200"
                       >
                         Update from SC Students (Optional)
                       </Label>
-                      <p className="text-sm text-blue-800 mb-2">
+                      <p className="text-sm text-blue-800 mb-2 dark:text-blue-200">
                         Choose a student to update form fields, or modify
                         manually.
                       </p>
@@ -1200,7 +1207,7 @@ const Dropouts = () => {
                   <div className="space-y-6">
                     {/* Basic Information */}
                     <div className="space-y-4">
-                      <h3 className="text-lg font-semibold border-b pb-2">
+                      <h3 className="text-lg font-semibold border-b pb-2 dark:text-slate-200">
                         Basic Information
                       </h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1259,7 +1266,7 @@ const Dropouts = () => {
 
                     {/* Reporting Details */}
                     <div className="space-y-4">
-                      <h3 className="text-lg font-semibold border-b pb-2">
+                      <h3 className="text-lg font-semibold border-b pb-2 dark:text-slate-200">
                         Reporting Details
                       </h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1284,7 +1291,7 @@ const Dropouts = () => {
 
                     {/* Dropout Details */}
                     <div className="space-y-4">
-                      <h3 className="text-lg font-semibold border-b pb-2">
+                      <h3 className="text-lg font-semibold border-b pb-2 dark:text-slate-200">
                         Dropout Details
                       </h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1316,7 +1323,7 @@ const Dropouts = () => {
                           <Label className="font-semibold">
                             Reason for Dropout
                           </Label>
-                          <p className="mt-1 text-sm text-gray-600">
+                          <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
                             {selectedDropout.reasonForDropout}
                           </p>
                         </div>
@@ -1325,7 +1332,7 @@ const Dropouts = () => {
 
                     {/* Documents */}
                     <div className="space-y-4">
-                      <h3 className="text-lg font-semibold border-b pb-2">
+                      <h3 className="text-lg font-semibold border-b pb-2 dark:text-slate-200">
                         Documents Check
                       </h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1395,7 +1402,7 @@ const Dropouts = () => {
 
                     {/* Assessment & Counseling */}
                     <div className="space-y-4">
-                      <h3 className="text-lg font-semibold border-b pb-2">
+                      <h3 className="text-lg font-semibold border-b pb-2 dark:text-slate-200">
                         Assessment & Counseling
                       </h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1423,7 +1430,7 @@ const Dropouts = () => {
                           <Label className="font-semibold">
                             Educational Screening Results
                           </Label>
-                          <p className="mt-1 text-sm text-gray-600">
+                          <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
                             {selectedDropout.educationalScreeningResults}
                           </p>
                         </div>
@@ -1433,7 +1440,7 @@ const Dropouts = () => {
                           <Label className="font-semibold">
                             Counseling Report
                           </Label>
-                          <p className="mt-1 text-sm text-gray-600">
+                          <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
                             {selectedDropout.counselingReport}
                           </p>
                         </div>
@@ -1443,7 +1450,7 @@ const Dropouts = () => {
                           <Label className="font-semibold">
                             Individual Care Plan
                           </Label>
-                          <p className="mt-1 text-sm text-gray-600">
+                          <p className="mt-1 text-sm text-gray-600 dark:text-slate-400">
                             {selectedDropout.individualCarePlan}
                           </p>
                         </div>
@@ -1452,7 +1459,7 @@ const Dropouts = () => {
 
                     {/* Re-Admission Details */}
                     <div className="space-y-4">
-                      <h3 className="text-lg font-semibold border-b pb-2">
+                      <h3 className="text-lg font-semibold border-b pb-2 dark:text-slate-200">
                         Re-Admission Details
                       </h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

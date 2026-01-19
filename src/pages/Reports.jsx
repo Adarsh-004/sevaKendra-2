@@ -35,6 +35,8 @@ import { Badge } from "../components/ui/badge";
 import { Progress } from "../components/ui/progress";
 import { reportsAPI } from "../services/api";
 import { toast } from "sonner";
+import { jsPDF } from "jspdf";
+import html2canvas from "html2canvas";
 
 const StatCard = ({
   title,
@@ -898,12 +900,61 @@ const Reports = () => {
 
   const handleExportReport = async (format) => {
     try {
-      const response = await reportsAPI.exportReport(activeTab, format);
-      toast.success(
-        `Report exported successfully as ${response.data.fileName}`
-      );
-      // In a real application, you would trigger the download here
+      if (format === "pdf") {
+        // Generate PDF client-side from the report container
+        const element = document.getElementById("report-content");
+        if (!element) {
+          toast.error("Report content not found for PDF export");
+          return;
+        }
+
+        const canvas = await html2canvas(element, { scale: 2, useCORS: true });
+        const imgData = canvas.toDataURL("image/png");
+        const pdf = new jsPDF("p", "mm", "a4");
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        // const pdfHeight = pdf.internal.pageSize.getHeight();
+
+        // Try to fetch logo from public folder
+        let currentY = 10;
+        try {
+          const logoResp = await fetch("/sevakendra-logo.png");
+          if (logoResp.ok) {
+            const blob = await logoResp.blob();
+            const reader = new FileReader();
+            const logoDataUrl = await new Promise((resolve, reject) => {
+              reader.onload = () => resolve(reader.result);
+              reader.onerror = reject;
+              reader.readAsDataURL(blob);
+            });
+            const imgProps = pdf.getImageProperties(logoDataUrl);
+            const logoW = 40; // mm
+            const logoH = (imgProps.height * logoW) / imgProps.width;
+            pdf.addImage(logoDataUrl, "PNG", 10, currentY, logoW, logoH);
+            currentY += logoH + 6;
+          }
+        } catch (err) {
+          // ignore logo errors and continue
+        }
+
+        const imgProps = pdf.getImageProperties(imgData);
+        const contentW = pdfWidth - 20; // 10mm margin each side
+        const contentH = (imgProps.height * contentW) / imgProps.width;
+        pdf.addImage(imgData, "PNG", 10, currentY, contentW, contentH);
+
+        const fileName = `${activeTab}_report_${new Date()
+          .toISOString()
+          .slice(0, 10)}.pdf`;
+        pdf.save(fileName);
+        toast.success(`PDF generated: ${fileName}`);
+      } else {
+        const response = await reportsAPI.exportReport(activeTab, format);
+        toast.success(
+          `Report exported successfully as ${response.data.fileName}`
+        );
+        // You could trigger download from response.data.downloadUrl here
+      }
     } catch (error) {
+      console.error(error);
       toast.error("Failed to export report");
     }
   };
@@ -948,7 +999,7 @@ const Reports = () => {
           <TabsTrigger value="impact">Impact</TabsTrigger>
         </TabsList>
 
-        <div className="mt-6">
+        <div id="report-content" className="mt-6">
           {loading && (
             <div className="flex items-center justify-center h-64">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>

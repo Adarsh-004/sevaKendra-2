@@ -235,11 +235,11 @@ const HIV = () => {
   };
 
   return (
-    <div className="flex h-screen bg-gray-50">
+    <div className="flex h-screen bg-background">
       <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
 
       <div className="flex-1 flex flex-col overflow-hidden">
-        <header className="bg-white shadow-md border-b border-slate-200">
+        <header className="bg-background shadow-md border-b border-slate-200">
           <div className="flex items-center justify-between px-6 py-4">
             <div className="flex items-center space-x-4">
               <Button
@@ -267,7 +267,7 @@ const HIV = () => {
 
         <main className="flex-1 overflow-auto p-6">
           <Card className="mb-6 shadow-md hover:shadow-lg transition-shadow duration-300">
-            <CardHeader className="bg-gradient-to-r from-slate-50 to-white">
+            <CardHeader className="bg-background from-slate-50 to-white">
               <CardTitle className="flex items-center space-x-2">
                 <Filter className="h-5 w-5 text-red-600" />
                 <span>Filters</span>

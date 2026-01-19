@@ -185,14 +185,14 @@ const GroupLeaders = () => {
   const statuses = ["Active", "Inactive", "On Leave"];
 
   return (
-    <div className="flex h-screen bg-gray-100">
+    <div className="flex h-screen bg-background">
       {/* Sidebar */}
       <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
 
       {/* Main Content */}
       <div className="flex-1 overflow-auto">
         {/* Header */}
-        <div className="sticky top-0 z-10 flex items-center justify-between p-6 bg-white shadow-sm border-b lg:border-b-0 lg:justify-start lg:gap-4">
+        <div className="sticky top-0 z-10 flex items-center justify-between p-6 bg-background shadow-sm border-b lg:border-b-0 lg:justify-start lg:gap-4">
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
             className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg lg:hidden"

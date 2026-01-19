@@ -29,6 +29,7 @@ import {
   BookOpen,
   Award,
 } from "lucide-react";
+import ThemeToggle from "./ThemeToggle";
 
 const Sidebar = ({ sidebarOpen, setSidebarOpen, activeItem = null }) => {
   const location = useLocation();
@@ -136,18 +137,21 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen, activeItem = null }) => {
     <>
       {/* Sidebar */}
       <div
-        className={`fixed inset-y-0 left-0 z-50 w-80 bg-white shadow-2xl transform ${
+        className={`fixed inset-y-0 left-0 z-50 w-80 bg-white dark:bg-card shadow-2xl transform ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        } transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0 min-h-screen flex flex-col border-r border-slate-200`}
+        } transition-transform duration-300 ease-in-out lg:translate-x-0 lg:static lg:inset-0 min-h-screen flex flex-col border-r border-slate-200 dark:border-slate-700`}
       >
-        <div className="flex items-center justify-center h-16 px-4 border-b border-slate-200 bg-gradient-to-r from-blue-600 to-blue-700 shadow-md flex-shrink-0">
+        <div className="flex items-center justify-between h-16 px-4 border-b border-slate-200 dark:border-slate-700 bg-gradient-to-r from-blue-600 to-blue-700 shadow-md flex-shrink-0">
           <div className="flex items-center space-x-2">
-            <div className="p-2 bg-white rounded-lg shadow-sm">
+            <div className="p-2 bg-white dark:bg-slate-800 rounded-lg shadow-sm">
               <User className="w-5 h-5 text-blue-600" />
             </div>
             <span className="text-lg font-semibold text-white">
               Seva Kendra CRM
             </span>
+          </div>
+          <div className="flex items-center">
+            <ThemeToggle className="text-white" />
           </div>
         </div>
 
@@ -159,7 +163,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen, activeItem = null }) => {
               className={`flex items-center px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
                 location.pathname === "/dashboard"
                   ? "bg-blue-600 text-white shadow-md"
-                  : "text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:shadow-sm"
+                  : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 hover:shadow-sm"
               }`}
             >
               <Home className="mr-3 h-5 w-5" />
@@ -174,7 +178,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen, activeItem = null }) => {
               className={`flex items-center px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
                 location.pathname === "/tracking"
                   ? "bg-blue-600 text-white shadow-md"
-                  : "text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:shadow-sm"
+                  : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 hover:shadow-sm"
               }`}
             >
               <ClipboardCheck className="mr-3 h-5 w-5" />
@@ -189,7 +193,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen, activeItem = null }) => {
               className={`flex items-center px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
                 location.pathname === "/module-reports"
                   ? "bg-blue-600 text-white shadow-md"
-                  : "text-slate-700 hover:bg-slate-100 hover:text-slate-900 hover:shadow-sm"
+                  : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 hover:shadow-sm"
               }`}
             >
               <FileText className="mr-3 h-5 w-5" />
@@ -209,7 +213,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen, activeItem = null }) => {
                   className={`w-full flex items-center justify-between px-4 py-3 text-sm font-medium rounded-lg transition-all duration-200 ${
                     activeTab === tabKey
                       ? "bg-blue-600 text-white shadow-md border-l-4 border-blue-400"
-                      : "text-slate-700 hover:bg-slate-100 hover:shadow-sm"
+                      : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:shadow-sm"
                   }`}
                 >
                   <div className="flex items-center">
@@ -234,8 +238,8 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen, activeItem = null }) => {
                           to={subtab.path}
                           className={`flex items-center px-4 py-2 text-sm rounded-lg transition-all duration-200 ${
                             isActive
-                              ? "bg-blue-100 text-blue-700 font-medium shadow-sm"
-                              : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                              ? "bg-blue-100 text-blue-700 font-medium shadow-sm dark:bg-blue-900 dark:text-blue-200"
+                              : "text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100"
                           }`}
                         >
                           <subtab.icon className="mr-3 h-4 w-4" />
